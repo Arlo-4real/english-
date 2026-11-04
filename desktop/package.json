@@ -1,0 +1,9 @@
+{
+  "name": "capybara-coding-companion-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite.config.ts --host 127.0.0.1",
+    "build": "vite build --config vite.config.ts"
+  }
+}

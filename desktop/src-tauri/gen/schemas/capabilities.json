@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Restricted permissions for the companion window","local":true,"windows":["main"],"permissions":["core:default","core:window:allow-set-always-on-top"]}}

@@ -1,0 +1,207 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { PageIntro } from "@/components/site/SiteChrome";
+import { useTimer } from "@/hooks/use-timer";
+import { analyseWriting } from "@/lib/writing";
+import { formatTime, saveAttempt, useLocalString } from "@/lib/storage";
+
+export const Route = createFileRoute("/practice/writing")({
+  head: () => ({
+    meta: [
+      { title: "Writing Task 1 и 2 — BandPilot" },
+      {
+        name: "description",
+        content: "Практика IELTS Academic Writing с таймером, черновиком и чек-листом.",
+      },
+    ],
+  }),
+  component: WritingPage,
+});
+
+type Task = "task1" | "task2";
+const PROMPTS: Record<Task, { title: string; minimum: number; minutes: number; prompt: string }> = {
+  task1: {
+    title: "Task 1 · Academic",
+    minimum: 150,
+    minutes: 20,
+    prompt:
+      "The table shows household energy use in a city. Gas: 60% in 2000 and 35% in 2020; electricity: 25% and 40%; renewable sources: 15% and 25%. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+  },
+  task2: {
+    title: "Task 2 · Essay",
+    minimum: 250,
+    minutes: 40,
+    prompt:
+      "Some people believe that public transport should be free in all cities. To what extent do you agree or disagree? Give reasons for your answer and include relevant examples from your knowledge or experience.",
+  },
+};
+
+function WritingPage() {
+  const [task, setTask] = useState<Task>("task2");
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const draft1 = useLocalString("bandpilot.writing.task1");
+  const draft2 = useLocalString("bandpilot.writing.task2");
+  const draft = task === "task1" ? draft1 : draft2;
+  const prompt = PROMPTS[task];
+  const timer = useTimer(prompt.minutes * 60);
+  const analysis = useMemo(
+    () => analyseWriting(draft.value, prompt.minimum, task),
+    [draft.value, prompt.minimum, task],
+  );
+
+  useEffect(() => {
+    draft.persist(draft.value);
+  }, [draft.value, draft.persist]);
+
+  function switchTask(next: Task) {
+    if (next === task) return;
+    timer.reset();
+    setTask(next);
+    setSaved(false);
+    setSaveError(false);
+  }
+
+  function saveWritingPractice() {
+    if (!draft.value.trim() || saved) return;
+    const ok = saveAttempt({
+      skill: "writing",
+      title: `${prompt.title} · provisional self-review`,
+      durationSec: timer.elapsed,
+      note: "Saved practice draft; no examiner band score",
+    });
+    setSaveError(!ok);
+    setSaved(ok);
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <PageIntro eyebrow="Writing practice" title="Writing: черновик и самоанализ" />
+      <p className="mb-6 max-w-3xl text-muted-foreground">
+        Черновик сохраняется в этом браузере. Ниже — предварительные сигналы по четырём критериям
+        IELTS, а не экспертная оценка или официальный band score.
+      </p>
+      <div className="mb-6 flex flex-wrap gap-3" aria-label="Выбор задания">
+        {(Object.keys(PROMPTS) as Task[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={`btn ${task === key ? "btn-primary" : "btn-outline"}`}
+            aria-pressed={task === key}
+            onClick={() => switchTask(key)}
+          >
+            {PROMPTS[key].title}
+          </button>
+        ))}
+      </div>
+      <section className="card-surface p-6" aria-labelledby="writing-prompt">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 id="writing-prompt" className="text-xl font-semibold">
+            Задание
+          </h2>
+          <div className="flex items-center gap-2" aria-label="Таймер">
+            <span className="font-mono text-lg" aria-live="polite">
+              {formatTime(timer.remaining)} {timer.running ? "осталось" : ""}
+            </span>
+            {timer.running ? (
+              <button className="btn btn-outline" onClick={timer.pause}>
+                Пауза
+              </button>
+            ) : (
+              <button className="btn btn-outline" onClick={timer.start}>
+                Начать таймер
+              </button>
+            )}
+            <button className="btn btn-ghost" onClick={timer.reset}>
+              Сбросить
+            </button>
+          </div>
+        </div>
+        <p className="mt-4 leading-relaxed">{prompt.prompt}</p>
+        <label htmlFor="writing-draft" className="mt-6 block font-semibold">
+          Ваш ответ
+        </label>
+        <textarea
+          id="writing-draft"
+          className="mt-2 min-h-72 w-full rounded-lg border bg-background p-4 leading-relaxed"
+          placeholder="Напишите ответ на английском языке…"
+          value={draft.value}
+          onChange={(event) => {
+            draft.setValue(event.target.value);
+            draft.persist(event.target.value);
+            setSaved(false);
+            setSaveError(false);
+          }}
+        />
+        <div
+          className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          <span>
+            {analysis.words} слов · ориентир минимум {prompt.minimum}
+          </span>
+          <span>
+            {draft.loaded ? "Черновик сохраняется в этом браузере" : "Загружаю черновик…"}
+          </span>
+        </div>
+      </section>
+      <section className="card-surface mt-6 p-6" aria-labelledby="writing-feedback">
+        <h2 id="writing-feedback" className="text-xl font-semibold">
+          Предварительная проверка
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Автоматические эвристики не могут надёжно оценить качество аргумента, точность языка или
+          соответствие критериям экзаменатора. Используйте их как подсказки для самопроверки.
+        </p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {analysis.criteria.map((criterion) => (
+            <article key={criterion.name} className="rounded-lg border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold">{criterion.name}</h3>
+                <span className="text-xs text-muted-foreground">
+                  {criterion.signal === "positive-signal"
+                    ? "Положительный формальный сигнал"
+                    : criterion.signal === "practice-target"
+                      ? "Зона для самопроверки"
+                      : "Нужна оценка читателя"}
+                </span>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{criterion.observation}</p>
+              {criterion.example && (
+                <p className="mt-2 break-words text-sm">Пример: {criterion.example}</p>
+              )}
+              <p className="mt-2 text-sm">Следующий шаг: {criterion.nextStep}</p>
+            </article>
+          ))}
+        </div>
+        <ul className="mt-4 space-y-3">
+          {analysis.checks.map((check) => (
+            <li key={check.label} className="rounded-md border p-3">
+              <p className="font-medium">
+                {check.ok ? "✓" : "○"} {check.label}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">{check.detail}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            className="btn btn-primary"
+            disabled={!draft.value.trim() || saved}
+            onClick={saveWritingPractice}
+          >
+            {saved ? "Попытка сохранена" : "Сохранить попытку"}
+          </button>
+          <span className="text-sm text-muted-foreground">
+            {prompt.title} · ориентир {prompt.minutes} минут · {analysis.words} слов
+          </span>
+        </div>
+        {saveError && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            Не удалось сохранить попытку в локальной истории.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}

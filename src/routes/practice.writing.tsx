@@ -36,23 +36,24 @@ const PROMPTS: Record<Task, { title: string; minimum: number; minutes: number; p
   },
 };
 
-function WritingPage() {
+export function WritingPage() {
   const [task, setTask] = useState<Task>("task2");
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const draft1 = useLocalString("bandpilot.writing.task1");
   const draft2 = useLocalString("bandpilot.writing.task2");
-  const draft = task === "task1" ? draft1 : draft2;
+  const { value, setValue, persist, loaded } = task === "task1" ? draft1 : draft2;
   const prompt = PROMPTS[task];
   const timer = useTimer(prompt.minutes * 60);
   const analysis = useMemo(
-    () => analyseWriting(draft.value, prompt.minimum, task),
-    [draft.value, prompt.minimum, task],
+    () => analyseWriting(value, prompt.minimum, task),
+    [value, prompt.minimum, task],
   );
 
   useEffect(() => {
-    draft.persist(draft.value);
-  }, [draft.value, draft.persist]);
+    if (!loaded) return;
+    persist(value);
+  }, [loaded, persist, value]);
 
   function switchTask(next: Task) {
     if (next === task) return;
@@ -63,7 +64,7 @@ function WritingPage() {
   }
 
   function saveWritingPractice() {
-    if (!draft.value.trim() || saved) return;
+    if (!value.trim() || saved) return;
     const ok = saveAttempt({
       skill: "writing",
       title: `${prompt.title} · provisional self-review`,
@@ -125,10 +126,12 @@ function WritingPage() {
           id="writing-draft"
           className="mt-2 min-h-72 w-full rounded-lg border bg-background p-4 leading-relaxed"
           placeholder="Напишите ответ на английском языке…"
-          value={draft.value}
+          disabled={!loaded}
+          value={value}
           onChange={(event) => {
-            draft.setValue(event.target.value);
-            draft.persist(event.target.value);
+            if (!loaded) return;
+            setValue(event.target.value);
+            persist(event.target.value);
             setSaved(false);
             setSaveError(false);
           }}
@@ -140,9 +143,7 @@ function WritingPage() {
           <span>
             {analysis.words} слов · ориентир минимум {prompt.minimum}
           </span>
-          <span>
-            {draft.loaded ? "Черновик сохраняется в этом браузере" : "Загружаю черновик…"}
-          </span>
+          <span>{loaded ? "Черновик сохраняется в этом браузере" : "Загружаю черновик…"}</span>
         </div>
       </section>
       <section className="card-surface mt-6 p-6" aria-labelledby="writing-feedback">
@@ -187,7 +188,7 @@ function WritingPage() {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <button
             className="btn btn-primary"
-            disabled={!draft.value.trim() || saved}
+            disabled={!value.trim() || saved}
             onClick={saveWritingPractice}
           >
             {saved ? "Попытка сохранена" : "Сохранить попытку"}

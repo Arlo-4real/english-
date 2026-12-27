@@ -27,6 +27,16 @@ export interface Attempt {
   /** Approximate public IELTS reference text, not an official score. */
   bandReference?: string;
   note?: string;
+  mistakes?: Array<{
+    questionId: string;
+    prompt: string;
+    userAnswer: string;
+    correctAnswer: string;
+    explanation: string;
+    evidence: string;
+    type: string;
+    domain?: string;
+  }>;
 }
 
 const KEY = "bandpilot.attempts.v1";

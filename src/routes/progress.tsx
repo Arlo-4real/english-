@@ -89,6 +89,41 @@ function Progress() {
               </li>
             ))}
           </ul>
+          {attempts.some((attempt) => (attempt.mistakes?.length ?? 0) > 0) && (
+            <section className="mt-8" aria-labelledby="mistake-review-title">
+              <h2 id="mistake-review-title" className="text-xl font-semibold">
+                Разбор ошибок
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Показаны только неверные ответы из сохранённых попыток.
+              </p>
+              <div className="mt-3 space-y-3">
+                {attempts.flatMap((attempt) =>
+                  (attempt.mistakes ?? []).map((mistake) => (
+                    <article
+                      className="card-surface p-4"
+                      key={`${attempt.id}-${mistake.questionId}`}
+                    >
+                      <p className="text-sm text-muted-foreground">
+                        {SKILL_LABEL[attempt.skill]} · {attempt.title}
+                        {mistake.domain ? ` · ${mistake.domain}` : ""}
+                      </p>
+                      <h3 className="mt-2 font-semibold">{mistake.prompt}</h3>
+                      <p className="mt-2 text-sm">
+                        Ваш ответ:{" "}
+                        <span className="font-medium">{mistake.userAnswer || "Без ответа"}</span> ·
+                        Правильный: <span className="font-medium">{mistake.correctAnswer}</span>
+                      </p>
+                      <p className="mt-2 text-sm">{mistake.explanation}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Основание: {mistake.evidence}
+                      </p>
+                    </article>
+                  )),
+                )}
+              </div>
+            </section>
+          )}
           <button
             className="btn btn-outline mt-6"
             onClick={() => confirm("Удалить всю историю?") && clearAttempts()}

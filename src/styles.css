@@ -139,8 +139,23 @@
   background: var(--color-card); border: 1px solid var(--color-border);
   border-radius: var(--radius-xl); box-shadow: var(--shadow-soft);
 }
+@utility glass-panel {
+  background: linear-gradient(145deg, color-mix(in oklab, white 82%, var(--color-card)), color-mix(in oklab, var(--color-card) 90%, var(--color-teal-soft)));
+  border: 1px solid color-mix(in oklab, white 70%, var(--color-border));
+  border-radius: var(--radius-xl);
+  box-shadow: 0 16px 40px -28px color-mix(in oklab, var(--color-primary) 34%, transparent), inset 0 1px 0 color-mix(in oklab, white 80%, transparent);
+}
 @utility hero-bg { background-image: var(--gradient-hero); }
 @utility eyebrow {
   font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-teal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 

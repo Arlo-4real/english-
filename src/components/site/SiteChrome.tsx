@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 const NAV = [
   { to: "/dashboard", label: "Кабинет" },
   { to: "/practice", label: "Практика" },
+  { to: "/learn", label: "English Learning" },
   { to: "/progress", label: "Прогресс" },
   { to: "/resources", label: "Ресурсы" },
 ] as const;
@@ -12,7 +13,7 @@ const NAV = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-white/60 bg-background/75 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link to="/" className="flex items-baseline gap-2" onClick={() => setOpen(false)}>
           <span className="font-display text-xl font-semibold text-primary">BandPilot</span>
@@ -20,24 +21,47 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Основная навигация" className="hidden items-center gap-1 md:flex">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className="btn btn-ghost text-sm" activeProps={{ className: "bg-secondary" }}>
+            <Link
+              key={n.to}
+              to={n.to}
+              className="btn btn-ghost text-sm"
+              activeProps={{ className: "bg-secondary" }}
+            >
               {n.label}
             </Link>
           ))}
-          <Link to="/practice/reading" className="btn btn-primary ml-2 text-sm">Начать пробный тест</Link>
+          <Link to="/practice/reading" className="btn btn-primary ml-2 text-sm">
+            Начать пробный тест
+          </Link>
         </nav>
-        <button className="btn btn-ghost md:hidden" aria-label={open ? "Закрыть меню" : "Открыть меню"} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button
+          className="btn btn-ghost md:hidden"
+          aria-label={open ? "Закрыть меню" : "Открыть меню"}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
       {open && (
         <nav aria-label="Мобильная навигация" className="border-t px-4 pb-4 md:hidden">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="block rounded-md px-2 py-3 font-medium hover:bg-secondary">
+            <Link
+              key={n.to}
+              to={n.to}
+              onClick={() => setOpen(false)}
+              className="block rounded-md px-2 py-3 font-medium hover:bg-secondary"
+            >
               {n.label}
             </Link>
           ))}
-          <Link to="/practice/reading" onClick={() => setOpen(false)} className="btn btn-primary mt-2 w-full">Начать пробный тест</Link>
+          <Link
+            to="/practice/reading"
+            onClick={() => setOpen(false)}
+            className="btn btn-primary mt-2 w-full"
+          >
+            Начать пробный тест
+          </Link>
         </nav>
       )}
     </header>
@@ -51,20 +75,33 @@ export function SiteFooter() {
         <div>
           <p className="font-display text-base text-foreground">BandPilot — IELTS Practice Lab</p>
           <p className="mt-2 max-w-xl">
-            Независимый инструмент подготовки. Не связан с IELTS, British Council, IDP или Cambridge University Press &amp; Assessment.
-            Все задания — оригинальные неофициальные материалы; результаты — точность практики, а не официальные баллы.
+            Независимый инструмент подготовки. Не связан с IELTS, British Council, IDP или Cambridge
+            University Press &amp; Assessment. Все задания — оригинальные неофициальные материалы;
+            результаты — точность практики, а не официальные баллы.
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <Link to="/resources" className="hover:text-foreground">Официальные бесплатные материалы</Link>
-          <Link to="/progress" className="hover:text-foreground">Мой прогресс</Link>
+          <Link to="/resources" className="hover:text-foreground">
+            Официальные бесплатные материалы
+          </Link>
+          <Link to="/progress" className="hover:text-foreground">
+            Мой прогресс
+          </Link>
         </div>
       </div>
     </footer>
   );
 }
 
-export function PageIntro({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
+export function PageIntro({
+  eyebrow,
+  title,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="mb-8">
       <p className="eyebrow">{eyebrow}</p>
@@ -73,4 +110,3 @@ export function PageIntro({ eyebrow, title, children }: { eyebrow: string; title
     </div>
   );
 }
-

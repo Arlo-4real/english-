@@ -175,6 +175,23 @@ export function QuizRunner({
       total: result.total,
       byType: result.byType,
       byDomain: result.byDomain,
+      mistakes: activeQuestions.flatMap((question) => {
+        const key = answerKey[question.id];
+        const userAnswer = answers[question.id] ?? "";
+        if (!key || isCorrect(userAnswer, key)) return [];
+        return [
+          {
+            questionId: question.id,
+            prompt: question.prompt,
+            userAnswer,
+            correctAnswer: key.display,
+            explanation: key.explanation,
+            evidence: key.evidence,
+            type: question.type,
+            ...(question.domain ? { domain: question.domain } : {}),
+          },
+        ];
+      }),
       ...(bandReference ? { bandReference: bandReference.label } : {}),
       note: auto ? "Время вышло" : mode.label,
     });

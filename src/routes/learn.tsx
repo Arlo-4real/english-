@@ -3,6 +3,8 @@ import { useState } from "react";
 import { PageIntro } from "@/components/site/SiteChrome";
 import {
   CEFR_LEVELS,
+  CEFR_LEVEL_CODES,
+  LEARNING_SKILL_LABEL,
   LEARNING_LESSONS,
   PLACEMENT_QUESTIONS,
   loadLearningProfile,
@@ -24,6 +26,9 @@ function LearnPage() {
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [lessonAnswers, setLessonAnswers] = useState<Record<number, number>>({});
   const [lessonResult, setLessonResult] = useState(false);
+  const [response, setResponse] = useState("");
+  const [reflectionChecked, setReflectionChecked] = useState<boolean[]>([]);
+  const [transcriptVisible, setTranscriptVisible] = useState(false);
 
   function updateProfile(next: typeof profile) {
     if (saveLearningProfile(next)) setProfile(next);
@@ -51,7 +56,12 @@ function LearnPage() {
       <section className="glass-panel mb-8 grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center">
         <div>
           <p className="eyebrow">Ваш учебный уровень</p>
-          <p className="mt-2 text-3xl font-semibold">{profile.selectedLevel}</p>
+          <p className="mt-2 text-3xl font-semibold">
+            {profile.selectedLevel}{" "}
+            <span className="text-lg text-muted-foreground">
+              · {CEFR_LEVEL_CODES[profile.selectedLevel]}
+            </span>
+          </p>
           {profile.placementLevel && (
             <p className="mt-2 text-sm text-muted-foreground">
               Последняя короткая диагностика: {profile.placementLevel}
@@ -181,12 +191,65 @@ function LearnPage() {
             ← К урокам
           </button>
           <p className="eyebrow">
-            {lesson.metadata.cefrLevel} · Grammar · {lesson.metadata.topic}
+            {lesson.metadata.cefrLevel} · {CEFR_LEVEL_CODES[lesson.metadata.cefrLevel]} ·{" "}
+            {LEARNING_SKILL_LABEL[lesson.metadata.skill]} · {lesson.metadata.topic}
           </p>
           <h2 id="lesson-title" className="mt-2 text-2xl font-semibold">
             {lesson.title}
           </h2>
           <p className="mt-4 max-w-3xl">{lesson.explanation}</p>
+          {lesson.metadata.skill === "listening" && lesson.listenScript && (
+            <div className="mt-5 rounded-xl border p-4" aria-label="Listening audio activity">
+              <p className="font-medium">Оригинальный текст, озвученный браузером</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Синтез речи зависит от устройства и не является записью IELTS.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  className="btn btn-primary"
+                  disabled={typeof window === "undefined" || !("speechSynthesis" in window)}
+                  onClick={() => {
+                    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(lesson.listenScript);
+                    utterance.lang = "en-GB";
+                    utterance.rate = 0.88;
+                    window.speechSynthesis.speak(utterance);
+                  }}
+                >
+                  ▶ Воспроизвести / повторить
+                </button>
+                <button
+                  className="btn btn-outline"
+                  disabled={typeof window === "undefined" || !("speechSynthesis" in window)}
+                  onClick={() => window.speechSynthesis?.cancel()}
+                >
+                  Остановить
+                </button>
+                <button
+                  className="btn btn-ghost"
+                  aria-expanded={transcriptVisible}
+                  onClick={() => setTranscriptVisible(!transcriptVisible)}
+                >
+                  {transcriptVisible ? "Скрыть скрипт" : "Показать скрипт"}
+                </button>
+              </div>
+              {transcriptVisible && (
+                <p className="mt-3 rounded-lg bg-secondary p-3">{lesson.listenScript}</p>
+              )}
+              {typeof window !== "undefined" && !("speechSynthesis" in window) && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  В этом браузере синтез речи недоступен; скрипт можно открыть кнопкой выше.
+                </p>
+              )}
+            </div>
+          )}
+          {lesson.passage && (
+            <div className="mt-5 rounded-xl bg-secondary p-4">
+              <p className="eyebrow">Read the passage</p>
+              <p className="mt-2 leading-7">{lesson.passage}</p>
+            </div>
+          )}
           <div className="mt-4 grid gap-2 md:grid-cols-2">
             {lesson.examples.map((example) => (
               <p className="rounded-xl bg-secondary p-4" key={example}>
@@ -219,10 +282,65 @@ function LearnPage() {
               )}
             </fieldset>
           ))}
+          {lesson.responsePrompt && (
+            <div className="mt-5 rounded-xl border p-4">
+              <label htmlFor="learning-response" className="font-medium">
+                {lesson.responsePrompt}
+              </label>
+              <textarea
+                id="learning-response"
+                value={response}
+                onChange={(event) => setResponse(event.target.value)}
+                rows={6}
+                className="mt-3 w-full rounded-lg border bg-background p-3"
+                placeholder={
+                  lesson.metadata.skill === "speaking"
+                    ? "После устного ответа можно записать здесь ключевые тезисы…"
+                    : "Напишите свой ответ здесь…"
+                }
+              />
+              {lesson.metadata.skill === "speaking" && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Можно ответить вслух и записать краткие тезисы для самоанализа. Запись и
+                  автоматическая оценка речи не выполняются.
+                </p>
+              )}
+              <fieldset className="mt-4 space-y-2">
+                <legend className="font-medium">Проверьте себя перед завершением</legend>
+                {lesson.reflection.map((item, index) => (
+                  <label
+                    key={item}
+                    className="flex items-start gap-2 rounded-lg bg-secondary p-3 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={reflectionChecked[index] ?? false}
+                      onChange={(event) =>
+                        setReflectionChecked((current) =>
+                          lesson.reflection.map((_, currentIndex) =>
+                            currentIndex === index
+                              ? event.target.checked
+                              : (current[currentIndex] ?? false),
+                          ),
+                        )
+                      }
+                    />
+                    {item}
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          )}
           {!lessonResult ? (
             <button
               className="btn btn-primary mt-5"
-              disabled={Object.keys(lessonAnswers).length !== lesson.exercises.length}
+              disabled={
+                Object.keys(lessonAnswers).length !== lesson.exercises.length ||
+                (!!lesson.responsePrompt &&
+                  (response.trim().length < 20 ||
+                    reflectionChecked.length !== lesson.reflection.length ||
+                    !reflectionChecked.every(Boolean)))
+              }
               onClick={() => setLessonResult(true)}
             >
               Проверить ответы
@@ -238,6 +356,9 @@ function LearnPage() {
                 updateProfile(next);
                 setLessonId(null);
                 setLessonResult(false);
+                setResponse("");
+                setReflectionChecked([]);
+                setTranscriptVisible(false);
               }}
             >
               Завершить урок
@@ -263,11 +384,13 @@ function LearnPage() {
             ).map((item) => (
               <article key={item.id} className="glass-panel p-5">
                 <p className="eyebrow">
-                  {item.metadata.cefrLevel} · {item.metadata.skill}
+                  {item.metadata.cefrLevel} · {CEFR_LEVEL_CODES[item.metadata.cefrLevel]} ·{" "}
+                  {LEARNING_SKILL_LABEL[item.metadata.skill]}
                 </p>
                 <h3 className="mt-2 text-xl font-semibold">{item.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Цель: {item.metadata.objectives.join("; ")}
+                  Сложность {item.metadata.difficulty}/3 · Цель:{" "}
+                  {item.metadata.objectives.join("; ")}
                 </p>
                 <button
                   className="btn btn-outline mt-4"
@@ -275,19 +398,15 @@ function LearnPage() {
                     setLessonId(item.id);
                     setLessonAnswers({});
                     setLessonResult(false);
+                    setResponse("");
+                    setReflectionChecked([]);
+                    setTranscriptVisible(false);
                   }}
                 >
                   {profile.completedLessonIds.includes(item.id) ? "Повторить урок" : "Начать урок"}
                 </button>
               </article>
             ))}
-            {LEARNING_LESSONS.filter((item) => item.metadata.cefrLevel === profile.selectedLevel)
-              .length === 0 && (
-              <p className="card-surface p-5">
-                Для уровня {profile.selectedLevel} каталог пока не заполнен. Выберите Beginner,
-                чтобы пройти первый готовый урок.
-              </p>
-            )}
           </div>
         </section>
       )}

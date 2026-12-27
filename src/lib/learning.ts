@@ -7,8 +7,36 @@ export const CEFR_LEVELS = [
   "Advanced",
 ] as const;
 
+export const CEFR_LEVEL_CODES: Record<(typeof CEFR_LEVELS)[number], string> = {
+  Beginner: "A1",
+  Elementary: "A2",
+  "Pre-Intermediate": "B1",
+  Intermediate: "B2",
+  "Upper-Intermediate": "C1",
+  Advanced: "C2",
+};
+
 export type CefrLevel = (typeof CEFR_LEVELS)[number];
-export type LearningSkill = "grammar" | "vocabulary" | "reading" | "listening";
+export type LearningSkill =
+  "grammar" | "vocabulary" | "reading" | "listening" | "writing" | "speaking";
+
+export const LEARNING_SKILLS: LearningSkill[] = [
+  "grammar",
+  "vocabulary",
+  "reading",
+  "listening",
+  "writing",
+  "speaking",
+];
+
+export const LEARNING_SKILL_LABEL: Record<LearningSkill, string> = {
+  grammar: "Grammar",
+  vocabulary: "Vocabulary",
+  reading: "Reading",
+  listening: "Listening",
+  writing: "Writing",
+  speaking: "Speaking",
+};
 
 export interface LearningItemMetadata {
   cefrLevel: CefrLevel;
@@ -131,46 +159,439 @@ export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
   },
 ];
 
-export const LEARNING_LESSONS = [
+export interface LearningExercise {
+  prompt: string;
+  options: string[];
+  answer: number;
+  explanation: string;
+}
+
+export interface LearningLesson {
+  id: string;
+  title: string;
+  metadata: LearningItemMetadata;
+  explanation: string;
+  examples: string[];
+  exercises: LearningExercise[];
+  passage?: string;
+  listenScript?: string;
+  responsePrompt?: string;
+  reflection: string[];
+}
+
+const levelContent: Record<
+  CefrLevel,
   {
-    id: "present-simple-routine",
-    title: "Present simple для привычек",
-    metadata: {
-      cefrLevel: "Beginner",
-      skill: "grammar",
-      topic: "Present simple",
-      difficulty: 1,
-      objectives: [
-        "Говорить о привычках и регулярных действиях",
-        "Правильно добавлять -s в he/she/it",
-      ],
-      prerequisites: [],
-    } satisfies LearningItemMetadata,
-    explanation:
-      "Present simple описывает привычки, расписания и общие факты. С he, she и it к глаголу обычно добавляется -s: I study, but she studies.",
-    examples: ["I review vocabulary every day.", "Maya studies English after work."],
-    exercises: [
-      {
-        prompt: "He ___ the bus to work.",
-        options: ["take", "takes", "taking"],
-        answer: 1,
-        explanation: "С he в Present Simple используем форму takes.",
-      },
-      {
-        prompt: "They ___ their notes on Fridays.",
-        options: ["review", "reviews", "reviewing"],
-        answer: 0,
-        explanation: "С they используется базовая форма review.",
-      },
-      {
-        prompt: "My class ___ at nine.",
-        options: ["start", "starts", "starting"],
-        answer: 1,
-        explanation: "My class — третье лицо единственного числа, поэтому starts.",
-      },
-    ],
+    grammar: LearningExercise;
+    vocabulary: LearningExercise;
+    reading: LearningExercise;
+    listening: LearningExercise;
+    writing: string;
+    speaking: string;
+  }
+> = {
+  Beginner: {
+    grammar: {
+      prompt: "Mia ___ breakfast at seven every day.",
+      options: ["have", "has", "having"],
+      answer: 1,
+      explanation: "Mia — she, поэтому в Present Simple используем has.",
+    },
+    vocabulary: {
+      prompt: "Choose the word closest to ‘quiet’.",
+      options: ["not noisy", "very busy", "far away"],
+      answer: 0,
+      explanation: "Quiet means making little or no noise.",
+    },
+    reading: {
+      prompt: "Where does Sam study on Tuesdays?",
+      options: ["At the library", "At the station", "At home"],
+      answer: 0,
+      explanation: "The passage says that Sam studies at the library every Tuesday.",
+    },
+    listening: {
+      prompt: "What time does the class begin?",
+      options: ["At 8:30", "At 9:00", "At 9:30"],
+      answer: 1,
+      explanation: "The announcement gives the start time as nine o’clock.",
+    },
+    writing:
+      "Write 4–5 sentences introducing yourself. Include your name, where you live, and one English-learning goal.",
+    speaking:
+      "Speak for about 30 seconds: introduce yourself and say why you are learning English.",
   },
-] as const;
+  Elementary: {
+    grammar: {
+      prompt: "We ___ to the coast last weekend.",
+      options: ["go", "went", "have go"],
+      answer: 1,
+      explanation: "Last weekend обозначает завершённое прошлое; go → went.",
+    },
+    vocabulary: {
+      prompt: "A ‘convenient’ meeting time is…",
+      options: ["easy and suitable for people", "very expensive", "difficult to remember"],
+      answer: 0,
+      explanation: "Convenient means suitable and causing little difficulty.",
+    },
+    reading: {
+      prompt: "Why did Lina start cycling to work?",
+      options: ["The bus route changed", "She wanted daily exercise", "Her office moved"],
+      answer: 1,
+      explanation: "She chose cycling because it gave her regular exercise.",
+    },
+    listening: {
+      prompt: "Which room is the appointment in?",
+      options: ["Room 12", "Room 20", "Room 22"],
+      answer: 2,
+      explanation: "The recorded-style announcement says Room 22.",
+    },
+    writing:
+      "Write a short email (60–80 words) inviting a friend to a local event. Give the time, place, and one reason to come.",
+    speaking:
+      "Describe a place in your town that you enjoy. Say where it is and what you do there.",
+  },
+  "Pre-Intermediate": {
+    grammar: {
+      prompt: "If the train ___ late, we’ll take a taxi.",
+      options: ["arrives", "will arrive", "arrived"],
+      answer: 0,
+      explanation: "В первом условном типе после if используем Present Simple.",
+    },
+    vocabulary: {
+      prompt: "The council will ‘allocate’ more funds to parks. It will…",
+      options: ["set aside resources", "cancel every project", "publish a complaint"],
+      answer: 0,
+      explanation: "Allocate means to distribute or set aside resources for a purpose.",
+    },
+    reading: {
+      prompt: "What is the main reason residents support the new market?",
+      options: [
+        "It creates a place for local producers",
+        "It replaces the town library",
+        "It guarantees lower prices",
+      ],
+      answer: 0,
+      explanation:
+        "The passage highlights direct access to local producers; it makes no price guarantee.",
+    },
+    listening: {
+      prompt: "What changed about the workshop venue?",
+      options: ["It moved to the east hall", "It was cancelled", "It starts an hour later"],
+      answer: 0,
+      explanation: "The organizer says the venue changed to the east hall.",
+    },
+    writing:
+      "Write 100–120 words describing a useful change in your neighbourhood. Explain one benefit and one possible drawback.",
+    speaking:
+      "Talk for one minute about a skill you learned. Explain how you learned it and what was challenging.",
+  },
+  Intermediate: {
+    grammar: {
+      prompt: "By the time the survey closed, 400 responses ___.",
+      options: ["had arrived", "have arrived", "are arriving"],
+      answer: 0,
+      explanation: "Past perfect показывает завершённость до другого момента в прошлом.",
+    },
+    vocabulary: {
+      prompt: "The findings ‘corroborate’ the earlier report. They…",
+      options: ["provide support for it", "make it impossible to read", "replace its subject"],
+      answer: 0,
+      explanation: "Corroborate means to confirm or support with additional evidence.",
+    },
+    reading: {
+      prompt: "What limitation do the authors acknowledge?",
+      options: [
+        "The sample came from one region",
+        "No measurements were collected",
+        "The study lasted ten years",
+      ],
+      answer: 0,
+      explanation:
+        "The text explicitly identifies the single-region sample as a limit on generalisation.",
+    },
+    listening: {
+      prompt: "Why was the final session shortened?",
+      options: ["A speaker had to leave early", "The equipment failed", "Attendance was too low"],
+      answer: 0,
+      explanation: "The coordinator explains that one speaker had an early departure.",
+    },
+    writing:
+      "Write 140–170 words evaluating whether cities should charge drivers to enter busy centres. Present a clear position and support it with reasons.",
+    speaking:
+      "Give a one-minute response: should public transport be free? State your view, support it, and acknowledge one counterargument.",
+  },
+  "Upper-Intermediate": {
+    grammar: {
+      prompt: "Were the data ___ independently, the conclusion would be more convincing.",
+      options: ["to verify", "verified", "verifying"],
+      answer: 1,
+      explanation:
+        "В инверсивном условном обороте Were + subject + past participle соответствует If the data were verified.",
+    },
+    vocabulary: {
+      prompt: "The policy had an ‘unintended’ consequence. The consequence was…",
+      options: ["not planned", "widely advertised", "carefully measured"],
+      answer: 0,
+      explanation: "Unintended describes an outcome that was not planned or expected.",
+    },
+    reading: {
+      prompt: "Which conclusion is best supported by the passage?",
+      options: [
+        "The intervention may help, but evidence is preliminary",
+        "The intervention works for every group",
+        "The researchers reject further trials",
+      ],
+      answer: 0,
+      explanation:
+        "The passage reports a promising association and explicitly calls for controlled follow-up.",
+    },
+    listening: {
+      prompt: "What is the speaker’s main reservation?",
+      options: [
+        "The cost estimate excludes maintenance",
+        "The project has no public support",
+        "The timetable is already final",
+      ],
+      answer: 0,
+      explanation:
+        "The speaker accepts the proposal in principle but notes that maintenance was omitted from the estimate.",
+    },
+    writing:
+      "Write 180–220 words comparing two approaches to reducing food waste. Weigh evidence and make a qualified recommendation.",
+    speaking:
+      "Compare two ways universities can support student wellbeing. Explain which is more sustainable and why.",
+  },
+  Advanced: {
+    grammar: {
+      prompt: "The committee recommended that the proposal ___ revised before publication.",
+      options: ["be", "is", "was"],
+      answer: 0,
+      explanation:
+        "После recommend that в формальном английском используется base form/subjunctive: be revised.",
+    },
+    vocabulary: {
+      prompt: "The article ‘qualifies’ its initial claim. It…",
+      options: [
+        "limits it with conditions",
+        "repeats it word for word",
+        "removes all supporting evidence",
+      ],
+      answer: 0,
+      explanation: "To qualify a claim is to make its scope or conditions more precise.",
+    },
+    reading: {
+      prompt: "How does the author treat the apparent contradiction?",
+      options: [
+        "As evidence that context mediates the effect",
+        "As proof that both measures are invalid",
+        "As a detail unrelated to the argument",
+      ],
+      answer: 0,
+      explanation:
+        "The author reconciles the findings by showing that the effect varies with institutional context.",
+    },
+    listening: {
+      prompt: "What distinction does the lecturer make?",
+      options: [
+        "Correlation is informative but does not establish causation",
+        "A large sample removes every source of bias",
+        "Replication makes theory unnecessary",
+      ],
+      answer: 0,
+      explanation:
+        "The lecturer distinguishes evidence of association from evidence that one variable causes another.",
+    },
+    writing:
+      "Write 220–260 words assessing the trade-off between algorithmic efficiency and human oversight in public services. Define your criteria and qualify your conclusion.",
+    speaking:
+      "Present a two-minute argument about when expert judgement should override a data-driven recommendation. Address a serious counterargument.",
+  },
+};
+
+const levelDetails: Record<
+  CefrLevel,
+  {
+    grammarTitle: string;
+    grammarExplain: string;
+    vocabTitle: string;
+    readingPassage: string;
+    listeningScript: string;
+  }
+> = {
+  Beginner: {
+    grammarTitle: "Present simple: routines",
+    grammarExplain: "Use the present simple for routines and facts. Add -s with he, she and it.",
+    vocabTitle: "Describing everyday things",
+    readingPassage:
+      "Sam works near the town library. On Tuesdays, he studies there after work because it is quiet. He usually stays for an hour and borrows one easy English book.",
+    listeningScript:
+      "Hello everyone. The English class begins at nine o’clock in Room 14. Please bring your notebook. The doors open at half past eight.",
+  },
+  Elementary: {
+    grammarTitle: "Past simple: finished events",
+    grammarExplain:
+      "Use the past simple for completed events at a finished time. Many common verbs have an irregular past form.",
+    vocabTitle: "Useful everyday collocations",
+    readingPassage:
+      "Lina used to take the bus to her office. After the route changed, she began cycling. She says the journey takes about the same time, and the ride gives her exercise before work.",
+    listeningScript:
+      "A quick update about your appointment: the clinic is still open at three thirty, but please go to Room 22 instead of Room 12. Check in at reception when you arrive.",
+  },
+  "Pre-Intermediate": {
+    grammarTitle: "First conditional",
+    grammarExplain:
+      "Use if + present simple for a realistic condition, then will + base verb for its likely result.",
+    vocabTitle: "Academic verbs in context",
+    readingPassage:
+      "A weekly market opened beside the old station. Local growers can sell directly to residents, while visitors have asked for clearer signs and covered stalls. The council will review feedback after a three-month trial.",
+    listeningScript:
+      "The community workshop is still happening on Saturday. Because the main room is being repaired, we have moved it to the east hall. The start time remains ten o’clock; follow the green signs from reception.",
+  },
+  Intermediate: {
+    grammarTitle: "Past perfect for sequence",
+    grammarExplain: "Use past perfect for an event completed before another past reference point.",
+    vocabTitle: "Precise academic vocabulary",
+    readingPassage:
+      "A pilot study linked shaded walking routes with higher pedestrian counts. The authors caution that their sample came from one coastal region, where heat is a frequent concern. They recommend testing the approach in colder and denser cities.",
+    listeningScript:
+      "We will finish today’s forum at four rather than five. Dr Chen, who was due to lead the final session, has an early train. Her summary will be circulated online, and the question period before it will remain unchanged.",
+  },
+  "Upper-Intermediate": {
+    grammarTitle: "Formal conditional inversion",
+    grammarExplain:
+      "In formal writing, Were + subject + past participle can replace If the subject were + past participle.",
+    vocabTitle: "Nuance and stance",
+    readingPassage:
+      "An eight-week trial of shared workspaces coincided with fewer reported absences. However, the sites volunteered to participate and differed in management practices. The authors describe the pattern as promising, while warning that selection effects prevent a causal claim.",
+    listeningScript:
+      "The proposal is attractive, particularly because it reduces the initial construction cost. My reservation is that the estimate excludes ongoing maintenance. Before we compare it with the alternative, I would ask the team to publish a whole-life cost calculation.",
+  },
+  Advanced: {
+    grammarTitle: "Mandative subjunctive",
+    grammarExplain:
+      "In formal English, verbs such as recommend can take that + subject + base verb: that it be reviewed.",
+    vocabTitle: "Qualifying claims precisely",
+    readingPassage:
+      "Across three institutions, automated reminders improved submission rates, but the magnitude varied with existing support systems. The authors argue that automation can complement human advising; they do not claim that it can replace contextual judgement. A preregistered replication is underway.",
+    listeningScript:
+      "The correlation is informative: it tells us the variables move together in this sample. It does not, by itself, establish that one caused the other. A larger sample may improve precision, but causal interpretation still depends on design, measurement, and plausible alternative explanations.",
+  },
+};
+
+const exerciseTitle: Record<LearningSkill, string> = {
+  grammar: "Grammar in context",
+  vocabulary: "Vocabulary in context",
+  reading: "Read for meaning",
+  listening: "Listen for key information",
+  writing: "Writing workshop",
+  speaking: "Speaking workshop",
+};
+
+export const LEARNING_LESSONS: LearningLesson[] = CEFR_LEVELS.flatMap((level, levelIndex) => {
+  const content = levelContent[level];
+  const details = levelDetails[level];
+  return LEARNING_SKILLS.map((skill) => {
+    const exercise =
+      skill === "grammar"
+        ? content.grammar
+        : skill === "vocabulary"
+          ? content.vocabulary
+          : skill === "reading"
+            ? content.reading
+            : skill === "listening"
+              ? content.listening
+              : undefined;
+    const title =
+      skill === "grammar"
+        ? details.grammarTitle
+        : skill === "vocabulary"
+          ? details.vocabTitle
+          : exerciseTitle[skill];
+    const skillGoals: Record<LearningSkill, string> = {
+      grammar: "Notice and use the target structure in a meaningful sentence.",
+      vocabulary: "Infer meaning from context and choose precise wording.",
+      reading: "Locate evidence and distinguish a supported answer from a plausible distractor.",
+      listening: "Identify key details from a short spoken announcement or explanation.",
+      writing: "Organise a response for purpose, audience, clarity, and accurate language.",
+      speaking: "Develop a clear spoken response with relevant support and useful signposting.",
+    };
+    return {
+      // Keep the original lesson identifier so previously saved local completions remain valid.
+      id:
+        level === "Beginner" && skill === "grammar"
+          ? "present-simple-routine"
+          : `${level.toLowerCase().replaceAll(" ", "-")}-${skill}`,
+      title,
+      metadata: {
+        cefrLevel: level,
+        skill,
+        topic: title,
+        difficulty: (levelIndex < 2 ? 1 : levelIndex < 4 ? 2 : 3) as 1 | 2 | 3,
+        objectives: [skillGoals[skill]],
+        prerequisites: [],
+      },
+      explanation:
+        skill === "grammar"
+          ? details.grammarExplain
+          : skill === "vocabulary"
+            ? "Use the surrounding sentence to infer meaning, then check whether the option fits the writer’s purpose and tone."
+            : skill === "reading"
+              ? "Read once for the central idea, then return to the exact sentence that supports your answer. Avoid adding information the text does not state."
+              : skill === "listening"
+                ? "Listen once for the situation and speakers, then again for names, times, and changes. The audio is browser-generated from original practice text, not an authentic IELTS recording."
+                : skill === "writing"
+                  ? "Plan one clear purpose, organise ideas into a beginning, development, and ending, then review sentence boundaries and specific examples. This tool does not automatically grade writing."
+                  : "Use a direct opening, develop one or two relevant points, and finish clearly. This tool does not automatically assess pronunciation or fluency.",
+      examples:
+        skill === "grammar"
+          ? [
+              "Notice the time reference before choosing a tense.",
+              "Check the subject before selecting the verb form.",
+            ]
+          : skill === "vocabulary"
+            ? [
+                "Read the whole sentence before judging a word.",
+                "Test whether your choice preserves the original meaning.",
+              ]
+            : skill === "reading"
+              ? [
+                  "Underline the phrase that supports your answer.",
+                  "Reject choices that make claims broader than the passage.",
+                ]
+              : skill === "listening"
+                ? [
+                    "Listen for the correction after ‘instead’ or ‘rather than’.",
+                    "Write down numbers and names as you hear them.",
+                  ]
+                : skill === "writing"
+                  ? [
+                      "Topic sentence → reason → specific example.",
+                      "Replace vague words with precise nouns and verbs.",
+                    ]
+                  : [
+                      "Answer the question in your first sentence.",
+                      "Add a reason and a concrete example before concluding.",
+                    ],
+      exercises: exercise ? [exercise] : [],
+      ...(skill === "reading" ? { passage: details.readingPassage } : {}),
+      ...(skill === "listening" ? { listenScript: details.listeningScript } : {}),
+      ...(skill === "writing" ? { responsePrompt: content.writing } : {}),
+      ...(skill === "speaking" ? { responsePrompt: content.speaking } : {}),
+      reflection:
+        skill === "writing"
+          ? [
+              "I answered every part of the prompt.",
+              "My ideas are organised and supported with an example.",
+              "I checked grammar, punctuation, and word choice.",
+            ]
+          : [
+              "I answered the prompt directly.",
+              "I developed my idea with a relevant reason or example.",
+              "I reviewed clarity and language accuracy.",
+            ],
+    } satisfies LearningLesson;
+  });
+});
 
 export interface LearningProfile {
   selectedLevel: CefrLevel;

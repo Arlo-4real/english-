@@ -2,10 +2,10 @@
 
 ## Prerequisites and commands
 
-Use the committed Bun lockfile with Bun for reproducible dependency installation. The project has been validated in this workspace using the existing Node dependencies as well.
+Use Bun for the project commands below. The committed `bun.lock` is currently stale: it predates the `@tauri-apps/cli` dependency in `package.json`, so a frozen install fails until that lockfile is refreshed.
 
 ```sh
-bun install --frozen-lockfile
+bun install --no-save
 bun run dev
 bun run test
 bunx tsc --noEmit
@@ -14,6 +14,10 @@ bun run lint
 ```
 
 The root `lint` script currently scans broadly and can report generated Tauri/Netlify output and repository formatting issues. Run ESLint against changed source files while maintaining a separate task to repair exclusions and source formatting.
+
+To keep this storage/CI change scoped, local setup and CI use `bun install --no-save` and leave the lockfile untouched; the cache key includes both dependency manifests. Refresh the dependency lockfile separately to restore frozen, reproducible installs.
+
+GitHub Actions runs tests, TypeScript, focused ESLint for storage code, and the production build on pull requests targeting `codex/full-platform-expansion` and on pushes to that branch or `master`. It caches Bun's package cache and does not deploy or use deployment secrets.
 
 ## Project structure
 

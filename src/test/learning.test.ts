@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   CEFR_LEVELS,
+  CEFR_LEVEL_CODES,
+  LEARNING_SKILLS,
   LEARNING_LESSONS,
   PLACEMENT_QUESTIONS,
   loadLearningProfile,
@@ -15,6 +17,26 @@ describe("English learning foundation", () => {
   it("exposes six CEFR learning levels separately from IELTS bands", () => {
     expect(CEFR_LEVELS).toHaveLength(6);
     expect(CEFR_LEVELS).toContain("Upper-Intermediate");
+    expect(CEFR_LEVELS.map((level) => CEFR_LEVEL_CODES[level])).toEqual([
+      "A1",
+      "A2",
+      "B1",
+      "B2",
+      "C1",
+      "C2",
+    ]);
+  });
+
+  it("provides a complete lesson for every selected level and learning skill", () => {
+    expect(LEARNING_LESSONS).toHaveLength(CEFR_LEVELS.length * LEARNING_SKILLS.length);
+    for (const level of CEFR_LEVELS) {
+      expect(
+        LEARNING_LESSONS.filter((lesson) => lesson.metadata.cefrLevel === level)
+          .map((lesson) => lesson.metadata.skill)
+          .sort(),
+      ).toEqual([...LEARNING_SKILLS].sort());
+    }
+    expect(LEARNING_LESSONS[0]?.id).toBe("present-simple-routine");
   });
 
   it("placement covers four skills and derives a recommendation from actual answers", () => {
@@ -38,9 +60,10 @@ describe("English learning foundation", () => {
   });
 
   it("persists level and lesson completion in a separate, versioned key", () => {
+    const starterLesson = LEARNING_LESSONS[0]!;
     const profile = {
       selectedLevel: "Beginner" as const,
-      completedLessonIds: [LEARNING_LESSONS[0].id],
+      completedLessonIds: [starterLesson.id],
     };
     expect(saveLearningProfile(profile)).toBe(true);
     expect(loadLearningProfile()).toEqual(profile);
@@ -48,11 +71,45 @@ describe("English learning foundation", () => {
   });
 
   it("includes an objective, explanation, examples and graded practice in the starter lesson", () => {
-    const lesson = LEARNING_LESSONS[0];
+    const lesson = LEARNING_LESSONS[0]!;
     expect(lesson.metadata.objectives.length).toBeGreaterThan(0);
     expect(lesson.explanation.length).toBeGreaterThan(20);
     expect(lesson.examples.length).toBeGreaterThan(0);
     expect(lesson.exercises.length).toBeGreaterThan(0);
     expect(lesson.exercises.every((exercise) => exercise.explanation.length > 0)).toBe(true);
+  });
+
+  it("keeps reading and listening materials attached to their comprehension questions", () => {
+    const reading = LEARNING_LESSONS.filter((lesson) => lesson.metadata.skill === "reading");
+    const listening = LEARNING_LESSONS.filter((lesson) => lesson.metadata.skill === "listening");
+    expect(reading.every((lesson) => !!lesson.passage && lesson.exercises.length > 0)).toBe(true);
+    expect(listening.every((lesson) => !!lesson.listenScript && lesson.exercises.length > 0)).toBe(
+      true,
+    );
+    expect(
+      listening.every((lesson) => lesson.explanation.includes("not an authentic IELTS recording")),
+    ).toBe(true);
+  });
+
+  it("provides reflective written and spoken response tasks without claiming automated grading", () => {
+    for (const skill of ["writing", "speaking"] as const) {
+      const lessons = LEARNING_LESSONS.filter((lesson) => lesson.metadata.skill === skill);
+      expect(
+        lessons.every((lesson) => !!lesson.responsePrompt && lesson.reflection.length >= 3),
+      ).toBe(true);
+      expect(lessons.every((lesson) => lesson.explanation.includes("does not automatically"))).toBe(
+        true,
+      );
+    }
+  });
+
+  it("keeps every multiple-choice answer key within its option list and explains it", () => {
+    for (const lesson of LEARNING_LESSONS) {
+      for (const exercise of lesson.exercises) {
+        expect(exercise.answer).toBeGreaterThanOrEqual(0);
+        expect(exercise.answer).toBeLessThan(exercise.options.length);
+        expect(exercise.explanation.length).toBeGreaterThan(10);
+      }
+    }
   });
 });

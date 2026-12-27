@@ -19,6 +19,7 @@ import { Route as PracticeListeningRouteImport } from './routes/practice.listeni
 import { Route as PracticeReadingRouteImport } from './routes/practice.reading'
 import { Route as PracticeSatMathRouteImport } from './routes/practice.sat-math'
 import { Route as PracticeSatReadingWritingRouteImport } from './routes/practice.sat-reading-writing'
+import { Route as PracticeSpeakingRouteImport } from './routes/practice.speaking'
 import { Route as PracticeWritingRouteImport } from './routes/practice.writing'
 
 const IndexRoute = IndexRouteImport.update({
@@ -72,6 +73,11 @@ const PracticeSatReadingWritingRoute =
     path: '/practice/sat-reading-writing',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PracticeSpeakingRoute = PracticeSpeakingRouteImport.update({
+  id: '/practice/speaking',
+  path: '/practice/speaking',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PracticeWritingRoute = PracticeWritingRouteImport.update({
   id: '/practice/writing',
   path: '/practice/writing',
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/practice/reading': typeof PracticeReadingRoute
   '/practice/sat-math': typeof PracticeSatMathRoute
   '/practice/sat-reading-writing': typeof PracticeSatReadingWritingRoute
+  '/practice/speaking': typeof PracticeSpeakingRoute
   '/practice/writing': typeof PracticeWritingRoute
   '/practice/': typeof PracticeIndexRoute
 }
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/practice/reading': typeof PracticeReadingRoute
   '/practice/sat-math': typeof PracticeSatMathRoute
   '/practice/sat-reading-writing': typeof PracticeSatReadingWritingRoute
+  '/practice/speaking': typeof PracticeSpeakingRoute
   '/practice/writing': typeof PracticeWritingRoute
   '/practice': typeof PracticeIndexRoute
 }
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/practice/reading': typeof PracticeReadingRoute
   '/practice/sat-math': typeof PracticeSatMathRoute
   '/practice/sat-reading-writing': typeof PracticeSatReadingWritingRoute
+  '/practice/speaking': typeof PracticeSpeakingRoute
   '/practice/writing': typeof PracticeWritingRoute
   '/practice/': typeof PracticeIndexRoute
 }
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/practice/reading'
     | '/practice/sat-math'
     | '/practice/sat-reading-writing'
+    | '/practice/speaking'
     | '/practice/writing'
     | '/practice/'
   fileRoutesByTo: FileRoutesByTo
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/practice/reading'
     | '/practice/sat-math'
     | '/practice/sat-reading-writing'
+    | '/practice/speaking'
     | '/practice/writing'
     | '/practice'
   id:
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/practice/reading'
     | '/practice/sat-math'
     | '/practice/sat-reading-writing'
+    | '/practice/speaking'
     | '/practice/writing'
     | '/practice/'
   fileRoutesById: FileRoutesById
@@ -170,6 +182,7 @@ export interface RootRouteChildren {
   PracticeReadingRoute: typeof PracticeReadingRoute
   PracticeSatMathRoute: typeof PracticeSatMathRoute
   PracticeSatReadingWritingRoute: typeof PracticeSatReadingWritingRoute
+  PracticeSpeakingRoute: typeof PracticeSpeakingRoute
   PracticeWritingRoute: typeof PracticeWritingRoute
   PracticeIndexRoute: typeof PracticeIndexRoute
 }
@@ -246,6 +259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticeSatReadingWritingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/practice/speaking': {
+      id: '/practice/speaking'
+      path: '/practice/speaking'
+      fullPath: '/practice/speaking'
+      preLoaderRoute: typeof PracticeSpeakingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/practice/writing': {
       id: '/practice/writing'
       path: '/practice/writing'
@@ -266,6 +286,7 @@ const rootRouteChildren: RootRouteChildren = {
   PracticeReadingRoute: PracticeReadingRoute,
   PracticeSatMathRoute: PracticeSatMathRoute,
   PracticeSatReadingWritingRoute: PracticeSatReadingWritingRoute,
+  PracticeSpeakingRoute: PracticeSpeakingRoute,
   PracticeWritingRoute: PracticeWritingRoute,
   PracticeIndexRoute: PracticeIndexRoute,
 }

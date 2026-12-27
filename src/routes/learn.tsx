@@ -51,7 +51,7 @@ function LearnPage() {
     <div className="mx-auto max-w-6xl px-4 py-10">
       <PageIntro eyebrow="English Learning" title="Учитесь английскому по своему уровню">
         Уровень CEFR здесь — учебная рекомендация по короткой диагностике, а не сертификация и не
-        эквивалент IELTS Band Score.
+        эквивалент IELTS Band Score. Можно выбрать любую точку старта и менять её в любой момент.
       </PageIntro>
       <section className="glass-panel mb-8 grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center">
         <div>
@@ -64,7 +64,8 @@ function LearnPage() {
           </p>
           {profile.placementLevel && (
             <p className="mt-2 text-sm text-muted-foreground">
-              Последняя короткая диагностика: {profile.placementLevel}
+              Последняя короткая диагностика: {profile.placementLevel} ·{" "}
+              {CEFR_LEVEL_CODES[profile.placementLevel]}
             </p>
           )}
         </div>
@@ -81,7 +82,9 @@ function LearnPage() {
             }
           >
             {CEFR_LEVELS.map((level) => (
-              <option key={level}>{level}</option>
+              <option key={level} value={level}>
+                {level} · {CEFR_LEVEL_CODES[level]}
+              </option>
             ))}
           </select>
           <button
@@ -149,7 +152,8 @@ function LearnPage() {
           ) : (
             <div className="mt-5 rounded-xl bg-teal-soft p-5">
               <h3 className="text-xl font-semibold">
-                Рекомендованный старт: {result.recommendedLevel}
+                Рекомендованный старт: {result.recommendedLevel} ·{" "}
+                {CEFR_LEVEL_CODES[result.recommendedLevel]}
               </h3>
               <p className="mt-2">
                 Верно {result.correct} из {result.total}. Результат — ориентир короткой практики, не

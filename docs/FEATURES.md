@@ -2,9 +2,11 @@
 
 ## Current learning foundation
 
-The `learn` route provides manual selection among six CEFR-referenced study labels, a short placement activity with grammar, vocabulary, reading, and listening-labelled items, and a starter Beginner grammar lesson. The placement result is a practice recommendation, not official CEFR certification. Listening items currently display a script and are not an audio assessment.
+The `learn` route provides manual selection among six CEFR-referenced levels: Beginner (A1), Elementary (A2), Intermediate (B1), Upper-Intermediate (B2), Advanced (C1), and Proficient (C2). A short placement activity covers grammar, vocabulary, reading, and text-based listening items; the result is a practice recommendation, not official CEFR certification. Learning lessons include grammar, vocabulary, reading, browser-speech listening, writing prompts, and speaking prompts with self-reflection. Writing and speaking are not automatically scored.
 
-Lessons use `LearningItemMetadata` with CEFR level, skill, topic, integer difficulty, objectives, and prerequisites. Completion and selected level are saved separately from IELTS attempts in `bandpilot.learning-profile.v1`.
+Lessons use `LearningItemMetadata` with CEFR level, skill, topic, integer difficulty, objectives, and prerequisites. Completion and selected level are saved separately from IELTS attempts in `bandpilot.learning-profile.v1`; profile records include schema version 2. Legacy level labels and completion IDs are migrated when read, while unknown lesson IDs are retained.
+
+The IELTS Listening practice route contains an original synthetic narration made for BandPilot using OpenAI Sound. Its WAV asset is shipped locally under `public/audio`; no third-party recording is used. The source is not public-domain audio or an official IELTS recording. Playback, replay, five comprehension questions, explanations, and a post-submission transcript are available.
 
 ## Current IELTS feedback
 
@@ -12,4 +14,4 @@ Quiz attempts record raw correct count, total, duration, and where available que
 
 ## Current boundaries
 
-No full four-skill IELTS mock, official audio, adaptive SAT test, CEFR certification, AI examiner, account system, or cloud progress sync exists. New feedback and learning features must be computed only from recorded answers and content metadata, and must preserve compatibility with legacy attempt records.
+No full four-skill IELTS mock, official IELTS audio, adaptive SAT test, CEFR certification, AI examiner, account system, or cloud progress sync exists. New feedback and learning features must be computed only from recorded answers and content metadata, and must preserve compatibility with legacy attempt records.

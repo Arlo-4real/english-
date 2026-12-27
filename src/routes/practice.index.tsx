@@ -23,7 +23,7 @@ export const Route = createFileRoute("/practice/")({
         <Link to="/practice/listening" className="card-surface block p-6 hover:border-teal">
           <h2 className="text-xl font-semibold">Listening</h2>
           <p className="mt-2 text-muted-foreground">
-            5 вопросов · синтетическая демо-озвучка с повтором
+            5 вопросов · оригинальная аудиозапись, повтор и транскрипт после отправки
           </p>
         </Link>
         <Link to="/practice/writing" className="card-surface block p-6 hover:border-teal">
@@ -32,10 +32,12 @@ export const Route = createFileRoute("/practice/")({
             Task 1 и Task 2 · таймер, черновик и чек-лист
           </p>
         </Link>
-        <div className="card-surface p-6 opacity-70">
+        <Link to="/practice/speaking" className="card-surface block p-6 hover:border-teal">
           <h2 className="text-xl font-semibold">Speaking</h2>
-          <p className="mt-2 text-muted-foreground">Скоро</p>
-        </div>
+          <p className="mt-2 text-muted-foreground">
+            Части 1–3 · prep/response таймеры · self-review без оценки приложения
+          </p>
+        </Link>
       </div>
       <section aria-labelledby="sat-practice-title" className="mt-12">
         <p className="eyebrow">SAT practice</p>

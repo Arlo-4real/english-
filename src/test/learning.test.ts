@@ -15,8 +15,14 @@ describe("English learning foundation", () => {
   beforeEach(() => localStorage.clear());
 
   it("exposes six CEFR learning levels separately from IELTS bands", () => {
-    expect(CEFR_LEVELS).toHaveLength(6);
-    expect(CEFR_LEVELS).toContain("Upper-Intermediate");
+    expect(CEFR_LEVELS).toEqual([
+      "Beginner",
+      "Elementary",
+      "Intermediate",
+      "Upper-Intermediate",
+      "Advanced",
+      "Proficient",
+    ]);
     expect(CEFR_LEVELS.map((level) => CEFR_LEVEL_CODES[level])).toEqual([
       "A1",
       "A2",
@@ -48,26 +54,84 @@ describe("English learning foundation", () => {
     );
     const result = scorePlacement(answers);
     expect(result.correct).toBe(PLACEMENT_QUESTIONS.length);
-    expect(result.recommendedLevel).toBe("Advanced");
+    expect(result.recommendedLevel).toBe("Proficient");
     expect(result.bySkill["listening"]?.total).toBeGreaterThan(0);
   });
 
   it("maps bounded accuracy values consistently", () => {
     expect(recommendCefrLevel(0, 12)).toBe("Beginner");
-    expect(recommendCefrLevel(6, 12)).toBe("Intermediate");
-    expect(recommendCefrLevel(12, 12)).toBe("Advanced");
+    expect(recommendCefrLevel(4, 12)).toBe("Elementary");
+    expect(recommendCefrLevel(5, 12)).toBe("Intermediate");
+    expect(recommendCefrLevel(6, 12)).toBe("Upper-Intermediate");
+    expect(recommendCefrLevel(9, 12)).toBe("Advanced");
+    expect(recommendCefrLevel(12, 12)).toBe("Proficient");
     expect(recommendCefrLevel(1, 0)).toBe("Beginner");
   });
 
-  it("persists level and lesson completion in a separate, versioned key", () => {
+  it("writes version 2 while keeping learning progress separate from IELTS attempts", () => {
     const starterLesson = LEARNING_LESSONS[0]!;
     const profile = {
       selectedLevel: "Beginner" as const,
       completedLessonIds: [starterLesson.id],
     };
     expect(saveLearningProfile(profile)).toBe(true);
-    expect(loadLearningProfile()).toEqual(profile);
+    expect(loadLearningProfile()).toEqual({ ...profile, schemaVersion: 2 });
+    expect(
+      JSON.parse(localStorage.getItem("bandpilot.learning-profile.v1") ?? "{}").schemaVersion,
+    ).toBe(2);
     expect(localStorage.getItem("bandpilot.attempts.v1")).toBeNull();
+  });
+
+  it("migrates legacy labels and lesson IDs without dropping completions", () => {
+    localStorage.setItem(
+      "bandpilot.learning-profile.v1",
+      JSON.stringify({
+        selectedLevel: "Intermediate",
+        placementLevel: "Advanced",
+        placementDate: "2026-06-12",
+        completedLessonIds: [
+          "present-simple-routine",
+          "pre-intermediate-grammar",
+          "intermediate-reading",
+          "upper-intermediate-listening",
+          "advanced-speaking",
+          "custom-legacy-lesson",
+        ],
+      }),
+    );
+
+    expect(loadLearningProfile()).toEqual({
+      schemaVersion: 2,
+      selectedLevel: "Upper-Intermediate",
+      placementLevel: "Proficient",
+      placementDate: "2026-06-12",
+      completedLessonIds: [
+        "present-simple-routine",
+        "intermediate-grammar",
+        "upper-intermediate-reading",
+        "advanced-listening",
+        "proficient-speaking",
+        "custom-legacy-lesson",
+      ],
+    });
+  });
+
+  it("does not remap current level names on versioned profiles", () => {
+    localStorage.setItem(
+      "bandpilot.learning-profile.v1",
+      JSON.stringify({
+        schemaVersion: 2,
+        selectedLevel: "Intermediate",
+        placementLevel: "Advanced",
+        completedLessonIds: ["intermediate-grammar"],
+      }),
+    );
+    expect(loadLearningProfile()).toEqual({
+      schemaVersion: 2,
+      selectedLevel: "Intermediate",
+      placementLevel: "Advanced",
+      completedLessonIds: ["intermediate-grammar"],
+    });
   });
 
   it("includes an objective, explanation, examples and graded practice in the starter lesson", () => {

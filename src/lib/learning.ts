@@ -1,22 +1,47 @@
 export const CEFR_LEVELS = [
   "Beginner",
   "Elementary",
-  "Pre-Intermediate",
   "Intermediate",
   "Upper-Intermediate",
   "Advanced",
+  "Proficient",
 ] as const;
 
 export const CEFR_LEVEL_CODES: Record<(typeof CEFR_LEVELS)[number], string> = {
   Beginner: "A1",
   Elementary: "A2",
-  "Pre-Intermediate": "B1",
-  Intermediate: "B2",
-  "Upper-Intermediate": "C1",
-  Advanced: "C2",
+  Intermediate: "B1",
+  "Upper-Intermediate": "B2",
+  Advanced: "C1",
+  Proficient: "C2",
 };
 
 export type CefrLevel = (typeof CEFR_LEVELS)[number];
+type LessonContentLevel =
+  | "Beginner"
+  | "Elementary"
+  | "Pre-Intermediate"
+  | "Intermediate"
+  | "Upper-Intermediate"
+  | "Advanced";
+
+const LEGACY_PROFILE_LEVELS: Record<string, CefrLevel> = {
+  Beginner: "Beginner",
+  Elementary: "Elementary",
+  "Pre-Intermediate": "Intermediate",
+  Intermediate: "Upper-Intermediate",
+  "Upper-Intermediate": "Advanced",
+  Advanced: "Proficient",
+};
+
+const LESSON_CONTENT_LEVEL: Record<CefrLevel, LessonContentLevel> = {
+  Beginner: "Beginner",
+  Elementary: "Elementary",
+  Intermediate: "Pre-Intermediate",
+  "Upper-Intermediate": "Intermediate",
+  Advanced: "Upper-Intermediate",
+  Proficient: "Advanced",
+};
 export type LearningSkill =
   "grammar" | "vocabulary" | "reading" | "listening" | "writing" | "speaking";
 
@@ -180,7 +205,7 @@ export interface LearningLesson {
 }
 
 const levelContent: Record<
-  CefrLevel,
+  LessonContentLevel,
   {
     grammar: LearningExercise;
     vocabulary: LearningExercise;
@@ -409,7 +434,7 @@ const levelContent: Record<
 };
 
 const levelDetails: Record<
-  CefrLevel,
+  LessonContentLevel,
   {
     grammarTitle: string;
     grammarExplain: string;
@@ -488,8 +513,9 @@ const exerciseTitle: Record<LearningSkill, string> = {
 };
 
 export const LEARNING_LESSONS: LearningLesson[] = CEFR_LEVELS.flatMap((level, levelIndex) => {
-  const content = levelContent[level];
-  const details = levelDetails[level];
+  const sourceLevel = LESSON_CONTENT_LEVEL[level];
+  const content = levelContent[sourceLevel];
+  const details = levelDetails[sourceLevel];
   return LEARNING_SKILLS.map((skill) => {
     const exercise =
       skill === "grammar"
@@ -594,6 +620,7 @@ export const LEARNING_LESSONS: LearningLesson[] = CEFR_LEVELS.flatMap((level, le
 });
 
 export interface LearningProfile {
+  schemaVersion?: 2;
   selectedLevel: CefrLevel;
   placementLevel?: CefrLevel;
   placementDate?: string;
@@ -603,26 +630,38 @@ export interface LearningProfile {
 const PROFILE_KEY = "bandpilot.learning-profile.v1";
 
 export function loadLearningProfile(): LearningProfile {
-  const fallback: LearningProfile = { selectedLevel: "Beginner", completedLessonIds: [] };
+  const fallback: LearningProfile = {
+    schemaVersion: 2,
+    selectedLevel: "Beginner",
+    completedLessonIds: [],
+  };
   if (typeof window === "undefined") return fallback;
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<LearningProfile>;
-    const placementLevel = CEFR_LEVELS.includes(parsed.placementLevel as CefrLevel)
-      ? (parsed.placementLevel as CefrLevel)
-      : undefined;
+    const parsed = JSON.parse(raw) as Partial<LearningProfile> & { schemaVersion?: number };
+    const usesCurrentLevels = typeof parsed.schemaVersion === "number" && parsed.schemaVersion >= 2;
+    const resolveLevel = (value: unknown): CefrLevel | undefined => {
+      if (typeof value !== "string") return undefined;
+      if (usesCurrentLevels) {
+        return CEFR_LEVELS.includes(value as CefrLevel) ? (value as CefrLevel) : undefined;
+      }
+      return LEGACY_PROFILE_LEVELS[value];
+    };
+    const placementLevel = resolveLevel(parsed.placementLevel);
     const placementDate =
       typeof parsed.placementDate === "string" ? parsed.placementDate : undefined;
+    const completedLessonIds = Array.isArray(parsed.completedLessonIds)
+      ? parsed.completedLessonIds
+          .filter((id): id is string => typeof id === "string")
+          .map((id) => (usesCurrentLevels ? id : migrateLegacyLessonId(id)))
+      : [];
     return {
-      selectedLevel: CEFR_LEVELS.includes(parsed.selectedLevel as CefrLevel)
-        ? (parsed.selectedLevel as CefrLevel)
-        : "Beginner",
+      schemaVersion: 2,
+      selectedLevel: resolveLevel(parsed.selectedLevel) ?? "Beginner",
       ...(placementLevel ? { placementLevel } : {}),
       ...(placementDate ? { placementDate } : {}),
-      completedLessonIds: Array.isArray(parsed.completedLessonIds)
-        ? parsed.completedLessonIds.filter((id): id is string => typeof id === "string")
-        : [],
+      completedLessonIds: [...new Set(completedLessonIds)],
     };
   } catch {
     return fallback;
@@ -632,7 +671,7 @@ export function loadLearningProfile(): LearningProfile {
 export function saveLearningProfile(profile: LearningProfile): boolean {
   if (typeof window === "undefined") return false;
   try {
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...profile, schemaVersion: 2 }));
     window.dispatchEvent(new Event("bandpilot:learning-profile"));
     return true;
   } catch {
@@ -644,10 +683,22 @@ export function recommendCefrLevel(correct: number, total: number): CefrLevel {
   const ratio = total > 0 ? correct / total : 0;
   if (ratio < 0.2) return "Beginner";
   if (ratio < 0.35) return "Elementary";
-  if (ratio < 0.5) return "Pre-Intermediate";
-  if (ratio < 0.68) return "Intermediate";
-  if (ratio < 0.84) return "Upper-Intermediate";
-  return "Advanced";
+  if (ratio < 0.5) return "Intermediate";
+  if (ratio < 0.68) return "Upper-Intermediate";
+  if (ratio < 0.84) return "Advanced";
+  return "Proficient";
+}
+
+function migrateLegacyLessonId(id: string): string {
+  if (id === "present-simple-routine") return id;
+  const prefixes: Array<[legacy: string, current: string]> = [
+    ["pre-intermediate-", "intermediate-"],
+    ["intermediate-", "upper-intermediate-"],
+    ["upper-intermediate-", "advanced-"],
+    ["advanced-", "proficient-"],
+  ];
+  const match = prefixes.find(([legacy]) => id.startsWith(legacy));
+  return match ? `${match[1]}${id.slice(match[0].length)}` : id;
 }
 
 export function scorePlacement(answers: Record<string, number>) {

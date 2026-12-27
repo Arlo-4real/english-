@@ -19,7 +19,7 @@ SAT difficulty (`easy`, `medium`, `hard`) and CEFR level are distinct types and 
 
 ## Persistence
 
-`bandpilot.attempts.v1` stores up to 200 practice attempts in localStorage. Loading validates each record and its optional score, breakdown, and mistake details; malformed rows are skipped without discarding valid history, and legacy records without newer optional fields remain readable. A failed or malformed storage read does not get overwritten by a subsequent attempt save. Learning profile data is separately stored under `bandpilot.learning-profile.v1`; in-progress quiz state is stored in sessionStorage. This is browser/device-local data, not cloud sync.
+`bandpilot.attempts.v1` stores up to 200 practice attempts in localStorage. Loading validates each record and its optional score, breakdown, and mistake details; malformed rows are skipped without discarding valid history, and legacy records without newer optional fields remain readable. A failed or malformed storage read does not get overwritten by a subsequent attempt save. Learning profile data is separately stored under `bandpilot.learning-profile.v1`; schema version 2 migrates the former six labels to the corrected A1–C2 labels and renames lesson completion IDs without dropping unknown IDs. In-progress quiz state is stored in sessionStorage. This is browser/device-local data, not cloud sync.
 
 ## Web and desktop builds
 

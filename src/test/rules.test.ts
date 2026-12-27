@@ -13,6 +13,9 @@ import { SAT_MATH_KEY, SAT_MATH_QUESTIONS, SAT_RW_KEY, SAT_RW_QUESTIONS } from "
 import { computeStreak, loadAttempts, saveAttempt } from "@/lib/storage";
 import { analyseWriting } from "@/lib/writing";
 import { getIELTSBandReference, IELTS_BAND_ANCHORS } from "@/lib/ielts-scoring";
+import { LISTENING_AUDIO, LISTENING_SCRIPT } from "@/content/listening";
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 
 describe("rules", () => {
   it("reading mini-test has 10 questions, all keyed", () => {
@@ -27,6 +30,19 @@ describe("rules", () => {
   it("listening demo has five questions and every question has an answer key", () => {
     expect(LISTENING_QUESTIONS).toHaveLength(5);
     for (const q of LISTENING_QUESTIONS) expect(LISTENING_KEY[q.id]).toBeDefined();
+  });
+  it("listening practice has a local original audio asset and matching answer evidence", () => {
+    const audioPath = resolve(process.cwd(), "public", LISTENING_AUDIO.src.slice(1));
+    expect(existsSync(audioPath)).toBe(true);
+    expect(statSync(audioPath).size).toBeGreaterThan(1_000_000);
+    expect(LISTENING_AUDIO.source).toContain("OpenAI Sound");
+    const script = LISTENING_SCRIPT.map(({ text }) => text)
+      .join(" ")
+      .toLowerCase();
+    for (const key of Object.values(LISTENING_KEY)) {
+      expect(script).toContain(key.evidence.replace(/[“”]/g, "").toLowerCase());
+      expect(key.explanation.length).toBeGreaterThan(20);
+    }
   });
   it("SAT Reading and Writing bank has 30 unique, keyed questions across all domains and levels", () => {
     expect(SAT_RW_QUESTIONS).toHaveLength(30);

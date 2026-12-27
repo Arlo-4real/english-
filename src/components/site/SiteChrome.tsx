@@ -13,9 +13,12 @@ const NAV = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-white/60 bg-background/75 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
+    <header className="site-header sticky top-3 z-40">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link to="/" className="flex items-baseline gap-2" onClick={() => setOpen(false)}>
+          <span className="grid size-9 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
+            B
+          </span>
           <span className="font-display text-xl font-semibold text-primary">BandPilot</span>
           <span className="hidden text-xs text-muted-foreground sm:inline">IELTS Practice Lab</span>
         </Link>
@@ -25,7 +28,7 @@ export function SiteHeader() {
               key={n.to}
               to={n.to}
               className="btn btn-ghost text-sm"
-              activeProps={{ className: "bg-secondary" }}
+              activeProps={{ className: "bg-white/80 shadow-sm" }}
             >
               {n.label}
             </Link>
@@ -44,7 +47,10 @@ export function SiteHeader() {
         </button>
       </div>
       {open && (
-        <nav aria-label="Мобильная навигация" className="border-t px-4 pb-4 md:hidden">
+        <nav
+          aria-label="Мобильная навигация"
+          className="border-t border-white/60 px-4 pb-4 pt-2 md:hidden"
+        >
           {NAV.map((n) => (
             <Link
               key={n.to}
@@ -70,7 +76,7 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t">
+    <footer className="site-footer mt-24 border-t">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-sm text-muted-foreground md:grid-cols-[2fr_1fr]">
         <div>
           <p className="font-display text-base text-foreground">BandPilot — IELTS Practice Lab</p>

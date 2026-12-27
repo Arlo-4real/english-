@@ -28,7 +28,7 @@ const SKILLS = [
   {
     to: "/practice/listening",
     name: "Listening",
-    text: "Короткий диалог с синтетической демо-озвучкой браузера, повтор и транскрипт после сдачи.",
+    text: "Оригинальная аудиозапись, повтор, comprehension questions и транскрипт после отправки.",
   },
   {
     to: "/practice/writing",
@@ -36,9 +36,9 @@ const SKILLS = [
     text: "Task 1 и Task 2: таймер, счётчик слов, черновик и предварительная автоматическая проверка.",
   },
   {
-    to: "/practice",
+    to: "/practice/speaking",
     name: "Speaking",
-    text: "Части 1–3, карточка с таймерами подготовки и ответа, рубрика самооценки.",
+    text: "Оригинальные prompts для частей 1–3, таймеры и self-review без автоматической оценки.",
   },
 ] as const;
 
@@ -57,24 +57,61 @@ const FAQ = [
 function Landing() {
   return (
     <div>
-      <section className="hero-bg">
-        <div className="mx-auto max-w-6xl px-4 py-20 md:py-28">
-          <p className="eyebrow">IELTS Academic · практика</p>
-          <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight md:text-6xl">
-            Готовьтесь к IELTS спокойно — с объяснением каждого ответа
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-muted-foreground">
-            Короткие оригинальные задания по всем четырём навыкам, честная статистика по вашим
-            попыткам и ссылки на официальные бесплатные материалы.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/practice/reading" className="btn btn-primary">
-              Начать пробный тест
-            </Link>
-            <Link to="/resources" className="btn btn-outline">
-              Официальные материалы
-            </Link>
+      <section className="hero-stage hero-bg">
+        <div className="hero-card glass-panel mx-auto grid max-w-6xl gap-8 p-6 md:grid-cols-[1.35fr_0.65fr] md:p-10 lg:p-12">
+          <div className="relative z-10">
+            <p className="eyebrow inline-flex rounded-full bg-teal-soft px-3 py-1.5">
+              IELTS Academic · English Learning
+            </p>
+            <h1 className="mt-5 max-w-3xl text-4xl font-semibold leading-tight md:text-5xl lg:text-6xl">
+              Учитесь увереннее. Видьте, что стало лучше.
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
+              Тренируйте IELTS и общий английский в одном спокойном пространстве: короткие задания,
+              понятный разбор ответов и прогресс без придуманных баллов.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/learn" className="btn btn-primary">
+                Выбрать уровень английского
+              </Link>
+              <Link to="/practice/reading" className="btn btn-outline">
+                Начать IELTS Reading
+              </Link>
+            </div>
+            <div className="mt-8 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-3">
+              {[
+                ["6", "уровней CEFR"],
+                ["4", "навыка IELTS"],
+                ["36", "учебных занятий"],
+              ].map(([value, label]) => (
+                <div key={label} className="rounded-xl border border-white/60 bg-white/50 p-3">
+                  <p className="font-display text-2xl font-semibold">{value}</p>
+                  <p className="mt-1 text-xs font-medium text-muted-foreground">{label}</p>
+                </div>
+              ))}
+            </div>
           </div>
+          <aside
+            className="card-surface relative z-10 self-center p-5 md:p-6"
+            aria-label="Быстрый старт"
+          >
+            <p className="eyebrow">Ваш следующий шаг</p>
+            <h2 className="mt-2 text-2xl font-semibold">Выберите короткую сессию</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Можно начать с уровня английского, одного навыка IELTS или отдельного SAT модуля.
+            </p>
+            <div className="mt-5 grid gap-2">
+              <Link to="/learn" className="btn btn-primary w-full justify-between">
+                English Learning <span aria-hidden="true">→</span>
+              </Link>
+              <Link to="/practice/listening" className="btn btn-outline w-full justify-between">
+                Listening audio <span aria-hidden="true">→</span>
+              </Link>
+              <Link to="/practice" className="btn btn-ghost w-full justify-between">
+                Все разделы <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </aside>
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="skills-h">

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageIntro } from "@/components/site/SiteChrome";
 import { QuizRunner } from "@/components/practice/QuizRunner";
 import {
   LISTENING_KEY,
+  LISTENING_AUDIO,
   LISTENING_QUESTIONS,
   LISTENING_SCRIPT,
   LISTENING_TITLE,
@@ -16,12 +17,12 @@ export const Route = createFileRoute("/practice/listening")({
       {
         name: "description",
         content:
-          "Оригинальный мини-тест IELTS Listening с синтетической демо-озвучкой и разбором ответов.",
+          "Оригинальный тренировочный Listening с аудиозаписью, вопросами, повтором и разбором ответов.",
       },
       { property: "og:title", content: "Listening мини-тест — BandPilot" },
       {
         property: "og:description",
-        content: "Пять вопросов, синтетическая озвучка и объяснения ответов.",
+        content: "Пять вопросов по оригинальной записи и объяснения ответов.",
       },
     ],
   }),
@@ -32,8 +33,8 @@ function ListeningPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <PageIntro eyebrow="Неофициальный мини-тест" title="Listening: Community Gardening Workshop">
-        Оригинальный диалог и вопросы. Озвучка создаётся браузером и служит демонстрацией, а не
-        официальной записью IELTS.
+        Оригинальная аудиозапись, пять вопросов и разбор после ответа. Это самостоятельная практика,
+        а не официальная запись IELTS.
       </PageIntro>
       <QuizRunner
         skill="listening"
@@ -62,75 +63,58 @@ function ListeningPage() {
 }
 
 function ListeningMaterial({ submitted }: { submitted: boolean }) {
-  const [speaking, setSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [error, setError] = useState("");
 
-  useEffect(
-    () => () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window)
-        window.speechSynthesis.cancel();
-    },
-    [],
-  );
-
-  function stop() {
-    window.speechSynthesis.cancel();
-    setSpeaking(false);
-  }
-
-  function play() {
+  function replay() {
+    const audio = audioRef.current;
+    if (!audio) return;
     setError("");
-    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
       setError(
-        "В этом браузере недоступна синтетическая озвучка. Можно продолжить тест без аудио.",
+        "Не удалось воспроизвести запись. Попробуйте ещё раз или откройте транскрипт после теста.",
       );
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(
-      LISTENING_SCRIPT.map(({ speaker, text }) => `${speaker}: ${text}`).join("\n"),
-    );
-    utterance.lang = "en-GB";
-    utterance.rate = 0.92;
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => {
-      setSpeaking(false);
-      setError("Не удалось запустить озвучку. Попробуйте ещё раз или продолжите без аудио.");
-    };
-    window.speechSynthesis.speak(utterance);
+    });
   }
 
   return (
     <section className="card-surface p-6" aria-labelledby="listening-material-title">
-      <p className="eyebrow">Демо-аудио</p>
+      <p className="eyebrow">Аудиозадание</p>
       <h2 id="listening-material-title" className="mt-2 text-xl font-semibold">
         Community gardening workshop
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Синтетическая озвучка средствами браузера — это демонстрация, не официальное аудио IELTS.
-        Транскрипт откроется после сдачи теста.
+        Запись создана специально для BandPilot и не взята из стороннего источника. Это оригинальный
+        синтетический учебный материал, а не официальное аудио IELTS. Транскрипт откроется после
+        отправки ответов.
       </p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        {speaking ? (
-          <button type="button" className="btn btn-outline" onClick={stop}>
-            Остановить аудио
-          </button>
-        ) : (
-          <button type="button" className="btn btn-primary" onClick={play}>
-            Прослушать / повторить
-          </button>
-        )}
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
+        <audio
+          ref={audioRef}
+          controls
+          preload="metadata"
+          className="w-full"
+          aria-label="Community gardening workshop original listening practice"
+          onError={() =>
+            setError(
+              "Аудиофайл недоступен. Проверьте соединение или откройте транскрипт после теста.",
+            )
+          }
+        >
+          <source src={LISTENING_AUDIO.src} type="audio/wav" />
+          Ваш браузер не поддерживает встроенное воспроизведение аудио.
+        </audio>
+        <button type="button" className="btn btn-outline" onClick={replay}>
+          Начать сначала
+        </button>
       </div>
-      <p className="sr-only" aria-live="polite">
-        {speaking ? "Воспроизводится демо-аудио" : ""}
-      </p>
       {error && (
         <p role="status" className="mt-3 text-sm text-destructive">
           {error}
         </p>
       )}
+      <p className="mt-3 text-xs text-muted-foreground">Источник: {LISTENING_AUDIO.source}</p>
       {submitted && (
         <div className="mt-6 border-t pt-5" aria-labelledby="transcript-title">
           <h3 id="transcript-title" className="font-semibold">

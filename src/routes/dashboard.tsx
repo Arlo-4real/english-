@@ -30,20 +30,47 @@ function Dashboard() {
   const learningProfile = loadLearningProfile();
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <PageIntro eyebrow="Кабинет" title="Ваша практика" />
-      <div className="mb-6 rounded-xl bg-teal-soft p-4 text-sm">
-        Первый тест — короткий мини-тест, а не полноценный официальный экзамен.
-      </div>
-      <div className="grid gap-4 md:grid-cols-4">
-        <div className="glass-panel p-6">
-          <p className="text-sm text-muted-foreground">Учебный уровень CEFR</p>
-          <p className="mt-1 text-2xl font-semibold">
-            {learningProfile.selectedLevel} · {CEFR_LEVEL_CODES[learningProfile.selectedLevel]}
+      <PageIntro eyebrow="Кабинет" title="Продолжайте в своём темпе">
+        Выберите следующий навык или вернитесь к уроку на вашем уровне.
+      </PageIntro>
+      <section className="dashboard-hero glass-panel mb-6 grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-8">
+        <div>
+          <p className="eyebrow">Текущий учебный уровень</p>
+          <h2 className="mt-2 text-3xl font-semibold">
+            {learningProfile.selectedLevel}{" "}
+            <span className="text-teal">· {CEFR_LEVEL_CODES[learningProfile.selectedLevel]}</span>
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            CEFR описывает общий учебный прогресс. IELTS practice accuracy хранится отдельно и не
+            превращается в официальный band score.
           </p>
-          <Link to="/learn" className="mt-3 inline-block text-sm font-semibold text-teal">
-            Учебные уроки →
-          </Link>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link to="/learn" className="btn btn-primary">
+              Открыть учебные занятия
+            </Link>
+            <Link to="/practice/listening" className="btn btn-outline">
+              Послушать аудио
+            </Link>
+          </div>
         </div>
+        <div className="grid min-w-44 grid-cols-2 gap-3 sm:min-w-60">
+          <div className="rounded-2xl border border-white/70 bg-white/56 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              CEFR
+            </p>
+            <p className="mt-2 font-display text-3xl font-semibold">
+              {CEFR_LEVEL_CODES[learningProfile.selectedLevel]}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/70 bg-white/56 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              IELTS / SAT
+            </p>
+            <p className="mt-2 font-display text-3xl font-semibold">{attempts?.length ?? "—"}</p>
+          </div>
+        </div>
+      </section>
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="card-surface p-6">
           <p className="text-sm text-muted-foreground">Серия дней</p>
           <p className="mt-1 text-3xl font-semibold">{attempts ? computeStreak(attempts) : "—"}</p>
@@ -52,9 +79,13 @@ function Dashboard() {
           <p className="text-sm text-muted-foreground">Всего попыток</p>
           <p className="mt-1 text-3xl font-semibold">{attempts?.length ?? "—"}</p>
         </div>
-        <div className="card-surface p-6">
+        <div className="card-surface flex flex-col justify-between gap-3 p-6">
+          <div>
+            <p className="text-sm text-muted-foreground">Готовы к короткому старту?</p>
+            <p className="mt-1 text-lg font-semibold">IELTS Reading</p>
+          </div>
           <Link to="/practice/reading" className="btn btn-primary w-full">
-            Быстрый старт: Reading
+            Начать практику
           </Link>
         </div>
       </div>
@@ -123,12 +154,9 @@ function Dashboard() {
       <div className="mt-10">
         <ShareButton />
       </div>
-      <aside className="mt-10 rounded-xl border p-5 text-sm text-muted-foreground">
-        <p className="font-semibold text-foreground">План запуска</p>
-        <p className="mt-1">
-          Позже: авторизация и облачная синхронизация, лицензированный банк вопросов, записи аудио,
-          экспертная проверка Writing, аналитика и SEO.
-        </p>
+      <aside className="mt-10 rounded-2xl border border-white/70 bg-white/45 p-5 text-sm text-muted-foreground backdrop-blur-md">
+        Прогресс и черновики сохраняются в этом браузере. Облачная синхронизация и автоматическая
+        оценка Writing/Speaking не реализованы.
       </aside>
     </div>
   );

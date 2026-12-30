@@ -7,11 +7,11 @@ import {
   LEARNING_SKILL_LABEL,
   LEARNING_LESSONS,
   PLACEMENT_QUESTIONS,
-  loadLearningProfile,
   saveLearningProfile,
   scorePlacement,
   type CefrLevel,
 } from "@/lib/learning";
+import { useLearningProfile } from "@/lib/useLearningProfile";
 
 export const Route = createFileRoute("/learn")({
   head: () => ({ meta: [{ title: "English Learning — BandPilot" }] }),
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/learn")({
 });
 
 function LearnPage() {
-  const [profile, setProfile] = useState(loadLearningProfile);
+  const { profile, setProfile, ready: profileReady } = useLearningProfile();
   const [placementOpen, setPlacementOpen] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<ReturnType<typeof scorePlacement> | null>(null);
@@ -31,7 +31,7 @@ function LearnPage() {
   const [transcriptVisible, setTranscriptVisible] = useState(false);
 
   function updateProfile(next: typeof profile) {
-    if (saveLearningProfile(next)) setProfile(next);
+    if (profileReady && saveLearningProfile(next)) setProfile(next);
   }
 
   function completePlacement() {
@@ -77,6 +77,7 @@ function LearnPage() {
             id="level-select"
             className="rounded-lg border bg-background px-3 py-2"
             value={profile.selectedLevel}
+            disabled={!profileReady}
             onChange={(event) =>
               updateProfile({ ...profile, selectedLevel: event.target.value as CefrLevel })
             }
@@ -89,6 +90,7 @@ function LearnPage() {
           </select>
           <button
             className="btn btn-primary"
+            disabled={!profileReady}
             onClick={() => {
               setPlacementOpen(true);
               setResult(null);
@@ -143,7 +145,9 @@ function LearnPage() {
               ))}
               <button
                 className="btn btn-primary"
-                disabled={Object.keys(answers).length !== PLACEMENT_QUESTIONS.length}
+                disabled={
+                  !profileReady || Object.keys(answers).length !== PLACEMENT_QUESTIONS.length
+                }
                 onClick={completePlacement}
               >
                 Получить рекомендацию
@@ -398,6 +402,7 @@ function LearnPage() {
                 </p>
                 <button
                   className="btn btn-outline mt-4"
+                  disabled={!profileReady}
                   onClick={() => {
                     setLessonId(item.id);
                     setLessonAnswers({});

@@ -7,8 +7,8 @@ import {
   LEARNING_LESSONS,
   LEARNING_SKILLS,
   LEARNING_SKILL_LABEL,
-  loadLearningProfile,
 } from "@/lib/learning";
+import { useLearningProfile } from "@/lib/useLearningProfile";
 
 export const Route = createFileRoute("/progress")({
   head: () => ({
@@ -24,8 +24,8 @@ export const Route = createFileRoute("/progress")({
 
 function Progress() {
   const attempts = useAttempts();
-  const learning = loadLearningProfile();
-  if (attempts === null) return null;
+  const { profile: learning, ready: learningProfileReady } = useLearningProfile();
+  if (attempts === null || !learningProfileReady) return null;
   const currentLevelLessons = LEARNING_LESSONS.filter(
     (lesson) => lesson.metadata.cefrLevel === learning.selectedLevel,
   );

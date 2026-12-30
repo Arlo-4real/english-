@@ -7,8 +7,8 @@ import {
   LEARNING_LESSONS,
   LEARNING_SKILLS,
   LEARNING_SKILL_LABEL,
-  loadLearningProfile,
 } from "@/lib/learning";
+import { useLearningProfile } from "@/lib/useLearningProfile";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/dashboard")({
 
 function Dashboard() {
   const attempts = useAttempts();
-  const learningProfile = loadLearningProfile();
+  const { profile: learningProfile, ready: learningProfileReady } = useLearningProfile();
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <PageIntro eyebrow="Кабинет" title="Продолжайте в своём темпе">
@@ -37,8 +37,16 @@ function Dashboard() {
         <div>
           <p className="eyebrow">Текущий учебный уровень</p>
           <h2 className="mt-2 text-3xl font-semibold">
-            {learningProfile.selectedLevel}{" "}
-            <span className="text-teal">· {CEFR_LEVEL_CODES[learningProfile.selectedLevel]}</span>
+            {learningProfileReady ? (
+              <>
+                {learningProfile.selectedLevel}{" "}
+                <span className="text-teal">
+                  · {CEFR_LEVEL_CODES[learningProfile.selectedLevel]}
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">Загрузка профиля…</span>
+            )}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             CEFR описывает общий учебный прогресс. IELTS practice accuracy хранится отдельно и не
@@ -59,7 +67,7 @@ function Dashboard() {
               CEFR
             </p>
             <p className="mt-2 font-display text-3xl font-semibold">
-              {CEFR_LEVEL_CODES[learningProfile.selectedLevel]}
+              {learningProfileReady ? CEFR_LEVEL_CODES[learningProfile.selectedLevel] : "—"}
             </p>
           </div>
           <div className="rounded-2xl border border-white/70 bg-white/56 p-4">
@@ -113,8 +121,9 @@ function Dashboard() {
               <div key={skill} className="rounded-xl border bg-background/60 p-4">
                 <p className="font-medium">{LEARNING_SKILL_LABEL[skill]}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {completed ? "Урок завершён" : "Урок ещё не завершён"} ·{" "}
-                  {learningProfile.selectedLevel}
+                  {learningProfileReady
+                    ? `${completed ? "Урок завершён" : "Урок ещё не завершён"} · ${learningProfile.selectedLevel}`
+                    : "Загрузка локального прогресса…"}
                 </p>
                 <div
                   className="mt-3 h-2 overflow-hidden rounded-full bg-secondary"
@@ -122,7 +131,7 @@ function Dashboard() {
                   aria-label={`${LEARNING_SKILL_LABEL[skill]} lesson completion`}
                   aria-valuemin={0}
                   aria-valuemax={1}
-                  aria-valuenow={completed ? 1 : 0}
+                  aria-valuenow={learningProfileReady && completed ? 1 : 0}
                 >
                   <div
                     className="h-full rounded-full bg-teal"

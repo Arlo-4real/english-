@@ -34,6 +34,8 @@ interface Props {
   answerKey: AnswerKey;
   modes: Mode[];
   ieltsSection?: IELTSSection;
+  onFinish?: (answers: Answers, seconds: number) => void;
+  group?: string;
   /** material panel: passage or audio player */
   material: (submitted: boolean) => ReactNode;
 }
@@ -46,6 +48,10 @@ interface QuizDraft {
   marked: string[];
   current: number;
   elapsed: number;
+  paused?: boolean;
+  savedAt?: number;
+  ids?: string[];
+  difficulty?: string;
 }
 
 function isAnswerMap(value: unknown): value is Answers {
@@ -65,6 +71,8 @@ export function QuizRunner({
   modes,
   material,
   ieltsSection,
+  onFinish,
+  group,
 }: Props) {
   const [phase, setPhase] = useState<Phase>("setup");
   const [mode, setMode] = useState<Mode>(
@@ -77,14 +85,20 @@ export function QuizRunner({
   const [saveError, setSaveError] = useState(false);
   const submittedRef = useRef(false);
   const [sessionRestored, setSessionRestored] = useState(false);
-  const sessionKey = `bandpilot.quiz.session:${skill}:${title}`;
+  const [difficulty, setDifficulty] = useState("");
+  const [retry, setRetry] = useState<string[] | null>(null);
+  const sessionKey = `bandpilot.quiz.session:${skill}:${title}${group ?? ""}`;
 
   const activeQuestions = useMemo(() => {
-    return selectQuestions(questions, {
-      questionType: mode.questionType,
-      questionCount: mode.questionCount,
-    });
-  }, [mode.questionCount, mode.questionType, questions]);
+    if (retry) return questions.filter((q) => retry.includes(q.id));
+    return selectQuestions(
+      questions.filter((q) => !difficulty || q.difficulty === difficulty),
+      {
+        questionType: mode.questionType,
+        questionCount: mode.questionCount,
+      },
+    );
+  }, [mode.questionCount, mode.questionType, questions, difficulty, retry]);
   const result = useMemo(
     () => scoreQuiz(activeQuestions, answers, answerKey),
     [activeQuestions, answers, answerKey],
@@ -92,7 +106,11 @@ export function QuizRunner({
 
   const timer = useTimer(mode.seconds, () => submit(true));
 
+  const { restore } = timer;
+  const restoredKey = useRef("");
   useEffect(() => {
+    if (restoredKey.current === sessionKey) return;
+    restoredKey.current = sessionKey;
     try {
       const raw = sessionStorage.getItem(sessionKey);
       if (raw) {
@@ -108,17 +126,41 @@ export function QuizRunner({
           Number.isFinite(draft.elapsed) &&
           draft.elapsed >= 0;
         if (valid && restoredMode) {
-          const restoredQuestions = selectQuestions(questions, {
-            questionType: restoredMode.questionType,
-            questionCount: restoredMode.questionCount,
-          });
+          const filter = ["easy", "medium", "hard"].includes(draft.difficulty ?? "")
+            ? draft.difficulty!
+            : "";
+          const ids =
+            Array.isArray(draft.ids) && draft.ids.every((x) => typeof x === "string")
+              ? draft.ids
+              : null;
+          const restoredQuestions = ids
+            ? questions.filter((q) => ids.includes(q.id))
+            : selectQuestions(
+                questions.filter((q) => !filter || q.difficulty === filter),
+                {
+                  questionType: restoredMode.questionType,
+                  questionCount: restoredMode.questionCount,
+                },
+              );
           if (restoredQuestions.length > 0) {
             setMode(restoredMode);
+            setRetry(ids);
+            setDifficulty(filter);
             setAnswers(draft.answers!);
-            setMarked(new Set(draft.marked!));
+            setMarked(
+              new Set(draft.marked!.filter((id) => restoredQuestions.some((q) => q.id === id))),
+            );
             setCurrent(Math.min(Math.max(draft.current!, 0), restoredQuestions.length - 1));
             setPhase("running");
-            timer.restore(draft.elapsed!);
+            const away =
+              !draft.paused && Number.isFinite(draft.savedAt)
+                ? Math.max(0, Math.floor((Date.now() - draft.savedAt!) / 1000))
+                : 0;
+            const elapsed = draft.elapsed! + away;
+            restore(
+              restoredMode.seconds ? Math.min(elapsed, restoredMode.seconds) : elapsed,
+              !draft.paused,
+            );
           } else {
             sessionStorage.removeItem(sessionKey);
           }
@@ -134,7 +176,7 @@ export function QuizRunner({
       }
     }
     setSessionRestored(true);
-  }, [modes, questions, sessionKey, timer.restore]);
+  }, [modes, questions, sessionKey, restore]);
 
   useEffect(() => {
     if (!sessionRestored) return;
@@ -151,12 +193,28 @@ export function QuizRunner({
           marked: [...marked],
           current,
           elapsed: timer.elapsed,
+          paused: !timer.running,
+          savedAt: Date.now(),
+          difficulty,
+          ...(retry ? { ids: retry } : {}),
         } satisfies QuizDraft),
       );
     } catch {
       /* session restore is best-effort */
     }
-  }, [answers, current, marked, mode.id, phase, sessionKey, sessionRestored, timer.elapsed]);
+  }, [
+    answers,
+    current,
+    marked,
+    mode.id,
+    phase,
+    sessionKey,
+    sessionRestored,
+    timer.elapsed,
+    timer.running,
+    difficulty,
+    retry,
+  ]);
 
   function submit(auto = false) {
     if (submittedRef.current || phase !== "running") return;
@@ -164,6 +222,15 @@ export function QuizRunner({
     timer.pause();
     setConfirm(false);
     setPhase("done");
+    if (onFinish) {
+      try {
+        sessionStorage.removeItem(sessionKey);
+      } catch {
+        /* unavailable */
+      }
+      onFinish(answers, timer.elapsed);
+      return;
+    }
     const bandReference = ieltsSection
       ? getIELTSBandReference(result.correct, result.total, ieltsSection)
       : null;
@@ -196,7 +263,7 @@ export function QuizRunner({
       note: auto ? "Время вышло" : mode.label,
     });
     setSaveError(!ok);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }
 
   function restart() {
@@ -205,6 +272,8 @@ export function QuizRunner({
     setMarked(new Set());
     setCurrent(0);
     timer.reset();
+    setRetry(null);
+    setSaveError(false);
     setPhase("setup");
   }
 
@@ -212,12 +281,26 @@ export function QuizRunner({
 
   if (phase === "setup") {
     return (
-      <div className="card-surface p-6 md:p-8">
+      <div className="glass-panel pad">
         <h2 className="text-2xl font-semibold">Выберите режим</h2>
         <p className="mt-2 text-muted-foreground">
           {activeQuestions.length} вопросов в выбранном режиме из {questions.length} доступных. Это
           оригинальная практика, не полный официальный экзамен.
         </p>
+        {questions.some((q) => q.difficulty) && (
+          <div role="group" aria-label="Сложность SAT" className="row mt-5">
+            {["", "easy", "medium", "hard"].map((d, i) => (
+              <button
+                key={d}
+                className="btn btn-outline"
+                aria-pressed={difficulty === d}
+                onClick={() => setDifficulty(d)}
+              >
+                {["Все уровни", "Easy", "Medium", "Hard"][i]}
+              </button>
+            ))}
+          </div>
+        )}
         <div role="radiogroup" aria-label="Режим" className="mt-6 grid gap-3 md:grid-cols-3">
           {modes.map((m) => (
             <button
@@ -232,8 +315,8 @@ export function QuizRunner({
                 timer.reset();
               }}
               className={cn(
-                "rounded-xl border p-4 text-left transition-colors",
-                mode.id === m.id ? "border-teal bg-teal-soft" : "hover:bg-secondary",
+                "rounded-2xl border p-5 text-left transition-colors",
+                mode.id === m.id ? "border-teal bg-teal-soft" : "bg-card hover:bg-secondary",
               )}
             >
               <span className="font-semibold">{m.label}</span>
@@ -246,6 +329,7 @@ export function QuizRunner({
           disabled={activeQuestions.length === 0}
           onClick={() => {
             setPhase("running");
+            window.scrollTo(0, 0);
             timer.start();
           }}
         >
@@ -256,6 +340,9 @@ export function QuizRunner({
   }
 
   if (phase === "done") {
+    const incorrect = activeQuestions.filter(
+      (q) => !result.unscoredIds.includes(q.id) && !isCorrect(answers[q.id], answerKey[q.id]!),
+    );
     const pct = result.total > 0 ? Math.round((result.correct / result.total) * 100) : 0;
     const weak = (Object.entries(result.byType) as [QType, { c: number; t: number }][]).filter(
       ([, v]) => v.c < v.t,
@@ -263,10 +350,12 @@ export function QuizRunner({
     const bandReference = ieltsSection
       ? getIELTSBandReference(result.correct, result.total, ieltsSection)
       : null;
+    if (onFinish) return <p role="status">Секция завершена</p>;
     return (
       <div className="space-y-8">
         <section className="card-surface p-6 md:p-8" aria-labelledby="res-h">
-          <p className="eyebrow">Результат практики</p>
+          <p className="eyebrow">Результат практики · {skill}</p>
+          <progress value={pct} max={100} className="meter my-4" aria-label="Точность" />
           <h2 id="res-h" className="mt-2 text-3xl font-semibold">
             {result.correct} из {result.total} верно
           </h2>
@@ -329,20 +418,47 @@ export function QuizRunner({
               </div>
             </div>
           )}
+          {incorrect.length > 0 && (
+            <p className="soft mt-4">
+              Начните с задания {activeQuestions.indexOf(incorrect[0]!) + 1} ·{" "}
+              {incorrect[0]!.domain ?? QTYPE_LABEL[incorrect[0]!.type]}.{" "}
+              {answerKey[incorrect[0]!.id]?.explanation}
+            </p>
+          )}
           {weak.length > 0 && (
             <div className="mt-6 rounded-lg bg-teal-soft p-4">
               <h3 className="font-semibold">Советы по навыкам</h3>
               <ul className="mt-2 space-y-2 text-sm">
                 {weak.map(([t]) => (
                   <li key={t}>
-                    <strong>{QTYPE_LABEL[t]}:</strong> {QTYPE_ADVICE[t]}
+                    <strong>{QTYPE_LABEL[t]}:</strong>{" "}
+                    {skill === "sat-math"
+                      ? "Сверьте исходные величины с условием, повторите расчёт и проверьте подстановкой."
+                      : skill === "listening"
+                        ? "Прослушайте ещё раз и выпишите исправления, числа и время. Сверьте с текстом."
+                        : QTYPE_ADVICE[t]}
                   </li>
                 ))}
               </ul>
             </div>
           )}
           <div className="mt-6 flex flex-wrap gap-3">
-            <button className="btn btn-primary" onClick={restart}>
+            {incorrect.length > 0 && (
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  restart();
+                  setRetry(incorrect.map((q) => q.id));
+                  setMode(modes.find((m) => m.id === "free") ?? mode);
+                  setPhase("running");
+                  timer.start();
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Повторить ошибки · {incorrect.length}
+              </button>
+            )}
+            <button className="btn btn-outline" onClick={restart}>
               Пройти ещё раз
             </button>
             <Link to="/progress" className="btn btn-outline">
@@ -428,8 +544,8 @@ export function QuizRunner({
   const liveAnswerCorrect = liveKey ? isCorrect(answers[q.id], liveKey) : false;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-      <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-auto">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-auto">
         {material(false)}
       </div>
 
@@ -440,7 +556,7 @@ export function QuizRunner({
               "flex items-center gap-2 font-mono text-lg",
               lowTime && "text-destructive",
             )}
-            aria-live="polite"
+            role="timer"
           >
             <Clock size={18} aria-hidden />
             {formatTime(timer.remaining)}
@@ -507,7 +623,7 @@ export function QuizRunner({
           ))}
         </nav>
 
-        <fieldset className="card-surface p-6">
+        <fieldset disabled={!timer.running} className="card-surface pad">
           <legend className="sr-only">Вопрос {current + 1}</legend>
           <p className="text-xs text-muted-foreground">
             Вопрос {current + 1} · {QTYPE_LABEL[q.type]}
@@ -604,13 +720,15 @@ export function QuizRunner({
       </div>
 
       {confirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
-          onClick={() => setConfirm(false)}
+        <dialog
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          className="fixed m-auto w-full max-w-md rounded-3xl bg-transparent text-foreground backdrop:bg-black/40"
+          aria-labelledby="cf-h"
+          onCancel={() => setConfirm(false)}
         >
           <div
-            role="dialog"
-            aria-modal="true"
             aria-labelledby="cf-h"
             className="card-surface w-full max-w-md p-6"
             onClick={(e) => e.stopPropagation()}
@@ -631,7 +749,7 @@ export function QuizRunner({
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

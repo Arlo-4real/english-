@@ -25,7 +25,10 @@ export const READING_PASSAGE: { id: string; text: string }[] = [
   },
 ];
 
-const PARAGRAPH_OPTIONS = ["A", "B", "C", "D", "E"].map((v) => ({ value: v, label: `Paragraph ${v}` }));
+const PARAGRAPH_OPTIONS = ["A", "B", "C", "D", "E"].map((v) => ({
+  value: v,
+  label: `Paragraph ${v}`,
+}));
 
 export const READING_QUESTIONS: Question[] = [
   {
@@ -50,13 +53,53 @@ export const READING_QUESTIONS: Question[] = [
       { value: "D", label: "trips to the countryside." },
     ],
   },
-  { id: "r3", type: "tfng", prompt: "Nineteenth-century reformers believed that parks could improve the health of workers.", options: TFNG_OPTIONS },
-  { id: "r4", type: "tfng", prompt: "The cooling effect of trees is greater in winter than in summer.", options: TFNG_OPTIONS },
-  { id: "r5", type: "tfng", prompt: "Long visits to green spaces have been shown to be more beneficial than frequent short ones.", options: TFNG_OPTIONS },
-  { id: "r6", type: "matching", prompt: "Which paragraph mentions an unintended economic consequence of creating new parks?", options: PARAGRAPH_OPTIONS },
-  { id: "r7", type: "matching", prompt: "Which paragraph mentions a cost that is often not planned for properly?", options: PARAGRAPH_OPTIONS },
-  { id: "r8", type: "matching", prompt: "Which paragraph describes the historical origins of many large city parks?", options: PARAGRAPH_OPTIONS },
-  { id: "r9", type: "completion", prompt: "Small parks created on empty land between buildings are known as ______ parks.", hint: "ONE WORD ONLY" },
-  { id: "r10", type: "completion", prompt: "Plants cool the air by releasing water vapour, a process called ______.", hint: "ONE WORD ONLY" },
+  {
+    id: "r3",
+    type: "tfng",
+    prompt: "Nineteenth-century reformers believed that parks could improve the health of workers.",
+    options: TFNG_OPTIONS,
+  },
+  {
+    id: "r4",
+    type: "tfng",
+    prompt: "The cooling effect of trees is greater in winter than in summer.",
+    options: TFNG_OPTIONS,
+  },
+  {
+    id: "r5",
+    type: "tfng",
+    prompt:
+      "Long visits to green spaces have been shown to be more beneficial than frequent short ones.",
+    options: TFNG_OPTIONS,
+  },
+  {
+    id: "r6",
+    type: "matching",
+    prompt: "Which paragraph mentions an unintended economic consequence of creating new parks?",
+    options: PARAGRAPH_OPTIONS,
+  },
+  {
+    id: "r7",
+    type: "matching",
+    prompt: "Which paragraph mentions a cost that is often not planned for properly?",
+    options: PARAGRAPH_OPTIONS,
+  },
+  {
+    id: "r8",
+    type: "matching",
+    prompt: "Which paragraph describes the historical origins of many large city parks?",
+    options: PARAGRAPH_OPTIONS,
+  },
+  {
+    id: "r9",
+    type: "completion",
+    prompt: "Small parks created on empty land between buildings are known as ______ parks.",
+    hint: "ONE WORD ONLY",
+  },
+  {
+    id: "r10",
+    type: "completion",
+    prompt: "Plants cool the air by releasing water vapour, a process called ______.",
+    hint: "ONE WORD ONLY",
+  },
 ];
-

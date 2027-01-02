@@ -1,3 +1,5 @@
+import { useStudy, dueCards, todayCount } from "@/lib/study";
+import { ArrowRight, Flame, Layers, Target } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro } from "@/components/site/SiteChrome";
 import { ShareButton } from "@/components/site/ShareButton";
@@ -28,75 +30,108 @@ export const Route = createFileRoute("/dashboard")({
 function Dashboard() {
   const attempts = useAttempts();
   const { profile: learningProfile, ready: learningProfileReady } = useLearningProfile();
+  const { data, ready, update, error } = useStudy();
+  const recent = LEARNING_LESSONS.find(
+    (l) => l.metadata.cefrLevel === learningProfile.selectedLevel && l.id === data.recent,
+  );
+  const dates = [...data.events, ...(attempts ?? [])];
+  const today = todayCount(dates.map((row) => row.date));
+  const due = dueCards(data).length;
+  const latest = attempts?.find((a) => a.total);
+  const lastMistake = latest?.mistakes?.[0];
+  const ids = LEARNING_LESSONS.filter(
+    (l) => l.metadata.cefrLevel === learningProfile.selectedLevel,
+  );
+  const complete = ids.filter((l) => learningProfile.completedLessonIds.includes(l.id)).length;
+  const level = CEFR_LEVEL_CODES[learningProfile.selectedLevel];
+  if (!ready || !learningProfileReady || !attempts)
+    return (
+      <p role="status" className="wrap">
+        Загрузка кабинета…
+      </p>
+    );
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <PageIntro eyebrow="Кабинет" title="Продолжайте в своём темпе">
-        Выберите следующий навык или вернитесь к уроку на вашем уровне.
-      </PageIntro>
-      <section className="dashboard-hero glass-panel mb-6 grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-8">
-        <div>
-          <p className="eyebrow">Текущий учебный уровень</p>
-          <h2 className="mt-2 text-3xl font-semibold">
-            {learningProfileReady ? (
-              <>
-                {learningProfile.selectedLevel}{" "}
-                <span className="text-teal">
-                  · {CEFR_LEVEL_CODES[learningProfile.selectedLevel]}
-                </span>
-              </>
-            ) : (
-              <span className="text-muted-foreground">Загрузка профиля…</span>
-            )}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            CEFR описывает общий учебный прогресс. IELTS practice accuracy хранится отдельно и не
-            превращается в официальный band score.
+    <div className="wrap">
+      <PageIntro eyebrow="Кабинет" title="План на сегодня" />
+      <div className="split mb-5">
+        <section className="glass-panel pad space-y-4">
+          <p className="eyebrow inline-flex items-center gap-2">
+            <Target size={18} />
+            Цель на день
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link to="/learn" className="btn btn-primary">
-              Открыть учебные занятия
+          <h2>
+            {today} из {data.goal} занятий
+          </h2>
+          <progress
+            className="meter"
+            aria-label="Цель на день"
+            max={data.goal}
+            value={Math.min(data.goal, today)}
+          />
+          <p>
+            {today >= data.goal
+              ? "Цель достигнута"
+              : "Засчитываются выполненные упражнения и сохранённые попытки."}
+          </p>
+          <div className="spread">
+            <label>
+              Цель{" "}
+              <select
+                value={data.goal}
+                onChange={(e) => update((old) => ({ ...old, goal: Number(e.target.value) }))}
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <span className="row">
+              <Flame size={20} />
+              Серия дней · {computeStreak(dates)}
+            </span>
+          </div>
+          {error && <p role="alert">Локальная история занятий недоступна.</p>}
+        </section>
+        <section className="card-surface pad space-y-4">
+          <p className="eyebrow">English Learning · {complete}/6 уроков</p>
+          <h2>
+            {level} · {learningProfile.selectedLevel}
+          </h2>
+          <p>
+            {recent
+              ? "Последний урок — " + recent.title
+              : "Начните с любой темы или уточните свой уровень."}
+          </p>
+          <div className="row">
+            <Link to="/learn" hash={recent?.id ?? ""} className="btn btn-primary">
+              {recent ? "Вернуться к уроку" : "Выбрать урок"} <ArrowRight />
             </Link>
-            <Link to="/practice/listening" className="btn btn-outline">
-              Послушать аудио
+            <Link to="/learn" hash="deck" className="btn btn-outline">
+              <Layers />
+              Карточки · к повторению {due}
             </Link>
           </div>
-        </div>
-        <div className="grid min-w-44 grid-cols-2 gap-3 sm:min-w-60">
-          <div className="rounded-2xl border border-white/70 bg-white/56 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              CEFR
-            </p>
-            <p className="mt-2 font-display text-3xl font-semibold">
-              {learningProfileReady ? CEFR_LEVEL_CODES[learningProfile.selectedLevel] : "—"}
-            </p>
+          <div className="row">
+            <Link className="btn btn-outline" to="/practice">
+              IELTS Academic
+            </Link>
+            <Link to="/practice" hash="sat" className="btn btn-outline">
+              SAT
+            </Link>
           </div>
-          <div className="rounded-2xl border border-white/70 bg-white/56 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              IELTS / SAT
-            </p>
-            <p className="mt-2 font-display text-3xl font-semibold">{attempts?.length ?? "—"}</p>
-          </div>
-        </div>
-      </section>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="card-surface p-6">
-          <p className="text-sm text-muted-foreground">Серия дней</p>
-          <p className="mt-1 text-3xl font-semibold">{attempts ? computeStreak(attempts) : "—"}</p>
-        </div>
-        <div className="card-surface p-6">
-          <p className="text-sm text-muted-foreground">Всего попыток</p>
-          <p className="mt-1 text-3xl font-semibold">{attempts?.length ?? "—"}</p>
-        </div>
-        <div className="card-surface flex flex-col justify-between gap-3 p-6">
-          <div>
-            <p className="text-sm text-muted-foreground">Готовы к короткому старту?</p>
-            <p className="mt-1 text-lg font-semibold">IELTS Reading</p>
-          </div>
-          <Link to="/practice/reading" className="btn btn-primary w-full">
-            Начать практику
-          </Link>
-        </div>
+        </section>
       </div>
+      {lastMistake && latest && (
+        <section className="soft spread">
+          <div>
+            <b>Повторить · {lastMistake.domain ?? SKILL_LABEL[latest.skill]}</b>
+            <p className="max-w-2xl">{lastMistake.explanation}</p>
+          </div>
+          <Link className="btn btn-outline" to="/progress" hash="mistake-review-title">
+            Разбор ошибок
+          </Link>
+        </section>
+      )}
       <section className="glass-panel mt-8 p-6" aria-labelledby="learning-progress-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

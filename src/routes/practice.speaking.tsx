@@ -1,5 +1,6 @@
+import { Recorder } from "@/components/practice/Voice";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PageIntro } from "@/components/site/SiteChrome";
 import { useTimer } from "@/hooks/use-timer";
 import { formatTime, saveAttempt, useLocalString } from "@/lib/storage";
@@ -79,9 +80,7 @@ function SpeakingPage() {
   const prompt = part.prompts[promptIndex]!;
   const reviewComplete = checked.length === SELF_REVIEW.length && checked.every(Boolean);
 
-  useEffect(() => {
-    if (notesLoaded) persistNotes(noteValue);
-  }, [noteValue, notesLoaded, persistNotes]);
+  const [noteError, setNoteError] = useState(false);
 
   function selectPart(index: number) {
     setPartIndex(index);
@@ -95,6 +94,8 @@ function SpeakingPage() {
 
   function completeReview() {
     if (saved || !reviewComplete) return;
+    prepTimer.pause();
+    responseTimer.pause();
     const ok = saveAttempt({
       skill: "speaking",
       title: `Speaking · ${part.label} self-review`,
@@ -111,8 +112,8 @@ function SpeakingPage() {
         eyebrow="IELTS Speaking practice"
         title="Говорите, записывайте идеи, замечайте прогресс"
       >
-        Оригинальные prompts для всех трёх частей, короткие таймеры и self-review. Приложение не
-        записывает ваш голос и не выставляет автоматический band score.
+        Три части, таймеры и самооценка. Можно записать ответ для себя, автоматической оценки речи
+        нет.
       </PageIntro>
 
       <div className="mb-6 flex flex-wrap gap-2" aria-label="Выбор части Speaking">
@@ -158,12 +159,25 @@ function SpeakingPage() {
           {prompt}
         </p>
 
+        <p className="mt-3">
+          {
+            [
+              "Ответ → причина → личный пример. I usually … because …",
+              "Место → случай → впечатление. What stands out is … • Would you take a visitor there?",
+              "Позиция → пример → оговорка. On balance … although … • Who benefits most?",
+            ][partIndex]
+          }
+        </p>
+        <Recorder key={part.id + promptIndex} />
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <TimerCard
             title="Подготовка"
             timer={prepTimer}
             seconds={part.preparation}
-            onStart={prepTimer.start}
+            onStart={() => {
+              responseTimer.pause();
+              prepTimer.start();
+            }}
             onPause={prepTimer.pause}
             onReset={prepTimer.reset}
           />
@@ -171,7 +185,10 @@ function SpeakingPage() {
             title="Устный ответ"
             timer={responseTimer}
             seconds={part.response}
-            onStart={responseTimer.start}
+            onStart={() => {
+              prepTimer.pause();
+              responseTimer.start();
+            }}
             onPause={responseTimer.pause}
             onReset={responseTimer.reset}
           />
@@ -188,13 +205,17 @@ function SpeakingPage() {
           value={noteValue}
           onChange={(event) => {
             setNoteValue(event.target.value);
-            persistNotes(event.target.value);
+            setNoteError(!persistNotes(event.target.value));
             setSaved(false);
             setSaveError(false);
           }}
         />
         <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
-          {notesLoaded ? "Заметки сохраняются в этом браузере." : "Загружаю заметки…"}
+          {noteError
+            ? "Не удалось сохранить заметки. Скопируйте текст."
+            : notesLoaded
+              ? "Заметки сохраняются в этом браузере."
+              : "Загружаю заметки…"}
         </p>
 
         <fieldset className="mt-7 space-y-2">
@@ -274,7 +295,12 @@ function TimerCard({
             Пауза
           </button>
         ) : (
-          <button type="button" className="btn btn-outline" onClick={onStart}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={onStart}
+            disabled={!timer.remaining}
+          >
             Запустить
           </button>
         )}

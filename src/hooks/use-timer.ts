@@ -9,10 +9,13 @@ export function useTimer(limitSec: number, onExpire?: () => void) {
 
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(
-      () => setElapsed((e) => (limitSec > 0 ? Math.min(e + 1, limitSec) : e + 1)),
-      1000,
-    );
+    let last = Date.now();
+    const id = window.setInterval(() => {
+      const ticks = Math.floor((Date.now() - last) / 1000);
+      if (ticks < 1) return;
+      last += ticks * 1000;
+      setElapsed((e) => (limitSec > 0 ? Math.min(limitSec, e + ticks) : e + ticks));
+    }, 500);
     return () => window.clearInterval(id);
   }, [limitSec, running]);
 
@@ -23,9 +26,9 @@ export function useTimer(limitSec: number, onExpire?: () => void) {
     }
   }, [elapsed, limitSec, running]);
 
-  const restore = useCallback((elapsedSec: number) => {
+  const restore = useCallback((elapsedSec: number, resume = true) => {
     setElapsed(Number.isFinite(elapsedSec) ? Math.max(0, Math.floor(elapsedSec)) : 0);
-    setRunning(true);
+    setRunning(resume);
   }, []);
 
   return {

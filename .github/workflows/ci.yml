@@ -18,6 +18,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -27,8 +30,13 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock', 'package.json') }}
           restore-keys: |
             ${{ runner.os }}-bun-
-      - run: bun install --no-save
+      - run: bun install --frozen-lockfile
       - run: bun run test
       - run: bunx tsc --noEmit
-      - run: bunx eslint src/lib/storage.ts src/test/storage.test.ts
+      - run: bun run lint
+      - run: bun run format:check
+      - run: bun run test:companion
+      - run: bun run typecheck:companion
       - run: bun run build
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:e2e

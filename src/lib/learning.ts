@@ -1,3 +1,7 @@
+import { grammar } from "@/content/grammar";
+import { wordQuiz } from "@/content/words";
+import { comprehension, themes } from "@/content/comprehension";
+import { extraPlacement } from "@/content/diagnostic";
 export const CEFR_LEVELS = [
   "Beginner",
   "Elementary",
@@ -81,7 +85,7 @@ export interface PlacementQuestion {
   sourceText?: string;
 }
 
-export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
+const initialPlacement: PlacementQuestion[] = [
   {
     id: "g1",
     skill: "grammar",
@@ -93,7 +97,7 @@ export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
     id: "g2",
     skill: "grammar",
     prompt: "We ___ dinner when the lights went out.",
-    options: ["had", "have", "were having"],
+    options: ["was having", "have", "were having"],
     answer: 2,
   },
   {
@@ -184,7 +188,40 @@ export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
   },
 ];
 
+const progression = [
+  "extra-1",
+  "g1",
+  "extra-4",
+  "l1",
+  "extra-2",
+  "g2",
+  "extra-5",
+  "l2",
+  "g3",
+  "v1",
+  "r1",
+  "extra-8",
+  "g4",
+  "v3",
+  "r2",
+  "extra-9",
+  "extra-0",
+  "v2",
+  "extra-6",
+  "extra-10",
+  "g5",
+  "extra-3",
+  "extra-7",
+  "extra-11",
+];
+export const PLACEMENT_QUESTIONS = progression.map((id) =>
+  [...initialPlacement, ...extraPlacement].find((item) => item.id === id)!,
+);
 export interface LearningExercise {
+  kind?: "gap" | "fix" | "choice" | "order" | undefined;
+  topic?: string;
+  good?: string;
+  bad?: string;
   prompt: string;
   options: string[];
   answer: number;
@@ -259,10 +296,11 @@ const levelContent: Record<
       explanation: "Convenient means suitable and causing little difficulty.",
     },
     reading: {
-      prompt: "Why did Lina start cycling to work?",
-      options: ["The bus route changed", "She wanted daily exercise", "Her office moved"],
-      answer: 1,
-      explanation: "She chose cycling because it gave her regular exercise.",
+      prompt: "What changed before Lina started cycling?",
+      options: ["The bus route changed", "Her working hours changed", "Her office moved"],
+      answer: 0,
+      explanation:
+        "‘After the route changed’ gives the sequence. Exercise is a benefit of cycling.",
     },
     listening: {
       prompt: "Which room is the appointment in?",
@@ -289,7 +327,7 @@ const levelContent: Record<
       explanation: "Allocate means to distribute or set aside resources for a purpose.",
     },
     reading: {
-      prompt: "What is the main reason residents support the new market?",
+      prompt: "Which opportunity does the market provide?",
       options: [
         "It creates a place for local producers",
         "It replaces the town library",
@@ -335,7 +373,7 @@ const levelContent: Record<
         "The text explicitly identifies the single-region sample as a limit on generalisation.",
     },
     listening: {
-      prompt: "Why was the final session shortened?",
+      prompt: "Why will the forum end earlier?",
       options: ["A speaker had to leave early", "The equipment failed", "Attendance was too low"],
       answer: 0,
       explanation: "The coordinator explains that one speaker had an early departure.",
@@ -368,7 +406,7 @@ const levelContent: Record<
       ],
       answer: 0,
       explanation:
-        "The passage reports a promising association and explicitly calls for controlled follow-up.",
+        "The passage reports a promising association but selection effects prevent a causal claim.",
     },
     listening: {
       prompt: "What is the speaker’s main reservation?",
@@ -405,7 +443,7 @@ const levelContent: Record<
       explanation: "To qualify a claim is to make its scope or conditions more precise.",
     },
     reading: {
-      prompt: "How does the author treat the apparent contradiction?",
+      prompt: "How does the author interpret the variation in gains?",
       options: [
         "As evidence that context mediates the effect",
         "As proof that both measures are invalid",
@@ -413,7 +451,7 @@ const levelContent: Record<
       ],
       answer: 0,
       explanation:
-        "The author reconciles the findings by showing that the effect varies with institutional context.",
+        "The phrase ‘varied with existing support systems’ ties differences to local context.",
     },
     listening: {
       prompt: "What distinction does the lecturer make?",
@@ -458,7 +496,7 @@ const levelDetails: Record<
       "Use the past simple for completed events at a finished time. Many common verbs have an irregular past form.",
     vocabTitle: "Useful everyday collocations",
     readingPassage:
-      "Lina used to take the bus to her office. After the route changed, she began cycling. She says the journey takes about the same time, and the ride gives her exercise before work.",
+      "To: Marta — My new journey. Hi Marta! I used to take the bus to my office. After the route changed, I began cycling. The journey takes about the same time, and the ride gives me exercise before work. See you on Friday! Lina",
     listeningScript:
       "A quick update about your appointment: the clinic is still open at three thirty, but please go to Room 22 instead of Room 12. Check in at reception when you arrive.",
   },
@@ -532,7 +570,7 @@ export const LEARNING_LESSONS: LearningLesson[] = CEFR_LEVELS.flatMap((level, le
         ? details.grammarTitle
         : skill === "vocabulary"
           ? details.vocabTitle
-          : exerciseTitle[skill];
+          : (themes[levelIndex]?.[LEARNING_SKILLS.indexOf(skill) - 2] ?? exerciseTitle[skill]);
     const skillGoals: Record<LearningSkill, string> = {
       grammar: "Notice and use the target structure in a meaningful sentence.",
       vocabulary: "Infer meaning from context and choose precise wording.",
@@ -598,7 +636,23 @@ export const LEARNING_LESSONS: LearningLesson[] = CEFR_LEVELS.flatMap((level, le
                       "Answer the question in your first sentence.",
                       "Add a reason and a concrete example before concluding.",
                     ],
-      exercises: exercise ? [exercise] : [],
+      exercises: exercise
+        ? [
+            exercise,
+            ...(skill === "grammar"
+              ? grammar[levelIndex]!
+              : skill === "vocabulary"
+                ? wordQuiz(levelIndex)
+                : comprehension(levelIndex, skill === "listening")),
+          ].map((item: LearningExercise, index) => {
+            const choices = item.options.filter((_, i) => i !== item.answer);
+            const answer = [2, 0, 1, 1, 2, 0, 2, 1, 0, 0, 2, 1, 0][
+              (index + levelIndex * 3 + LEARNING_SKILLS.indexOf(skill) * 5) % 13
+            ]!;
+            choices.splice(answer, 0, item.options[item.answer]!);
+            return { ...item, answer, options: choices };
+          })
+        : [],
       ...(skill === "reading" ? { passage: details.readingPassage } : {}),
       ...(skill === "listening" ? { listenScript: details.listeningScript } : {}),
       ...(skill === "writing" ? { responsePrompt: content.writing } : {}),
@@ -646,7 +700,7 @@ export function loadLearningProfile(): LearningProfile {
       if (usesCurrentLevels) {
         return CEFR_LEVELS.includes(value as CefrLevel) ? (value as CefrLevel) : undefined;
       }
-      return LEGACY_PROFILE_LEVELS[value];
+      return Object.hasOwn(LEGACY_PROFILE_LEVELS, value) ? LEGACY_PROFILE_LEVELS[value] : undefined;
     };
     const placementLevel = resolveLevel(parsed.placementLevel);
     const placementDate =
@@ -671,6 +725,12 @@ export function loadLearningProfile(): LearningProfile {
 export function saveLearningProfile(profile: LearningProfile): boolean {
   if (typeof window === "undefined") return false;
   try {
+    const existing = localStorage.getItem(PROFILE_KEY);
+    if (existing !== null) {
+      const raw = JSON.parse(existing);
+      if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.schemaVersion > 2)
+        return false;
+    }
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...profile, schemaVersion: 2 }));
     window.dispatchEvent(new Event("bandpilot:learning-profile"));
     return true;

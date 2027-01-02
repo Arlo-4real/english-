@@ -32,17 +32,19 @@
 - Listening speech synthesis is demo audio and must not be described as official IELTS audio.
 - Never add unsupported official scoring claims or fabricate weakness signals.
 
+- CEFR lessons use `Training`, `Workshop` and `Deck`. Retain lesson IDs, exercise order and card IDs or migrate their local references. Keep `bandpilot.study.v1` and `bandpilot.mini.v1` separate from exam attempts. Do not upload voice recordings or writing drafts.
+
 ## Coding and verification
 
 - Keep domain logic separate from presentation and use existing Tailwind tokens/components.
 - Preserve keyboard support, readable contrast, responsive layouts, and `prefers-reduced-motion` behavior.
 - Add focused tests for domain logic and user-visible interaction changes.
-- Run `bun run test`, `bunx tsc --noEmit`, and `bun run build`; run ESLint on relevant source while generated-file exclusions are being repaired.
+- Run `bun run test`, `bunx tsc --noEmit`, and `bun run build`; also run `bun run lint`, `bun run format:check`, `bun run test:companion`, `bun run typecheck:companion` and `bun run test:e2e`. Use `bun install --frozen-lockfile`.
 - Do not edit generated files or commit build outputs, `.netlify`, `.output`, local caches, secrets, or credentials.
 
 ## Git and deployment
 
 - Use a feature branch and preserve published history. Never force-push, amend, rebase, or squash published commits.
 - Do not send changes to Lovable as an implementation executor.
-- Netlify target is the existing `bandpilot-ielts` site. Preserve its identity and verify SSR configuration before deploying.
+- Netlify target is the existing `bandpilot-ielts` site. Preserve its identity and verify SSR configuration before deploying. Test the draft URL with `BANDPILOT_URL` and Playwright before production, then repeat against the public origin.
 - Do not deploy without explicit user authorization and do not claim a deploy until the public build is verified.

@@ -1,3 +1,4 @@
+import { useStudy } from "@/lib/study";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro } from "@/components/site/SiteChrome";
 import { clearAttempts, formatDate, SKILL_LABEL, useAttempts } from "@/lib/storage";
@@ -23,17 +24,23 @@ export const Route = createFileRoute("/progress")({
 });
 
 function Progress() {
+  const { data } = useStudy();
   const attempts = useAttempts();
   const { profile: learning, ready: learningProfileReady } = useLearningProfile();
-  if (attempts === null || !learningProfileReady) return null;
+  if (attempts === null || !learningProfileReady)
+    return (
+      <div className="wrap" role="status">
+        Загрузка истории…
+      </div>
+    );
   const currentLevelLessons = LEARNING_LESSONS.filter(
     (lesson) => lesson.metadata.cefrLevel === learning.selectedLevel,
   );
   const completedAtLevel = currentLevelLessons.filter((lesson) =>
     learning.completedLessonIds.includes(lesson.id),
   ).length;
-  const byType: Record<string, { c: number; t: number }> = {};
-  const byDomain: Record<string, { c: number; t: number }> = {};
+  const byType: Record<string, { c: number; t: number }> = Object.create(null);
+  const byDomain: Record<string, { c: number; t: number }> = Object.create(null);
   for (const a of attempts)
     for (const [k, v] of Object.entries(a.byType ?? {})) {
       byType[k] ??= { c: 0, t: 0 };
@@ -97,6 +104,27 @@ function Progress() {
           })}
         </div>
       </section>
+      <section className="card-surface pad mb-8 space-y-3">
+        <h2>История занятий</h2>
+        {!data.events.length && <p>Здесь появятся результаты новых уроков.</p>}
+        {data.events.slice(0, 10).map((row, i) => {
+          const lesson = LEARNING_LESSONS.find((l) => l.id === row.id);
+          return lesson ? (
+            <div key={i} className="spread border-t pt-3">
+              <b>
+                {CEFR_LEVEL_CODES[lesson.metadata.cefrLevel]} · {lesson.title}
+              </b>
+              <span>
+                {row.total ? row.total - row.missed.length + "/" + row.total : "Самооценка"} ·{" "}
+                {formatDate(row.date)}
+              </span>
+            </div>
+          ) : null;
+        })}
+        <Link to="/learn" hash="deck" className="btn btn-outline">
+          Словарь · знакомых слов {Object.values(data.cards).filter((c) => c.stage > 0).length}
+        </Link>
+      </section>
       <section aria-labelledby="practice-progress-title">
         <div className="mb-5">
           <p className="eyebrow">IELTS + SAT</p>
@@ -120,7 +148,9 @@ function Progress() {
             <div className="grid gap-3 sm:grid-cols-2">
               {Object.entries(byType).map(([k, v]) => (
                 <div key={k} className="card-surface p-4">
-                  <p className="font-medium">{QTYPE_LABEL[k as QType]}</p>
+                  <p className="font-medium">
+                    {Object.hasOwn(QTYPE_LABEL, k) ? QTYPE_LABEL[k as QType] : k}
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {Math.round((v.c / v.t) * 100)}% · {v.c}/{v.t}{" "}
                     {v.c / v.t >= 0.7 ? "— сильная сторона" : "— стоит потренировать"}
@@ -165,9 +195,7 @@ function Progress() {
                 <h2 id="mistake-review-title" className="text-xl font-semibold">
                   Разбор ошибок
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Показаны только неверные ответы из сохранённых попыток.
-                </p>
+                <p className="mt-1 text-sm text-muted-foreground">Неверные и пропущенные ответы.</p>
                 <div className="mt-3 space-y-3">
                   {attempts.flatMap((attempt) =>
                     (attempt.mistakes ?? []).map((mistake) => (
@@ -197,9 +225,12 @@ function Progress() {
             )}
             <button
               className="btn btn-outline mt-6"
-              onClick={() => confirm("Удалить всю историю?") && clearAttempts()}
+              onClick={() =>
+                confirm("Очистить историю попыток IELTS и SAT? Уроки и черновики останутся.") &&
+                clearAttempts()
+              }
             >
-              Очистить историю
+              Очистить историю IELTS и SAT
             </button>
           </>
         )}

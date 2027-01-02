@@ -17,9 +17,22 @@ BandPilot is a React 19 and TypeScript application using TanStack Start 1.168.60
 
 SAT difficulty (`easy`, `medium`, `hard`) and CEFR level are distinct types and must not be converted into each other.
 
+## Learning and assessment
+
+The /learn catalog composes the six levels and skills in `src/lib/learning.ts` with structured banks under `src/content`. Grammar, vocabulary and comprehension use stable indices for review. `Training` checks lesson answers on demand and withholds placement answers until submission. `Workshop` and `Response` manage open tasks. `Deck` and `src/lib/study.ts` handle recall and review scheduling. A correct recall promotes a card through 1, 3, 7, 14, 30 and 60 days. A missed recall restarts at ten minutes.
+
+The /practice route embeds `Mock`. Two `QuizRunner` sections submit to the parent, followed by two locally drafted self-reviews. A regular standalone section saves its own attempt. A running timer counts wall time across a reload and a paused one stays paused. The mini report reuses the question keys to explain saved answers. The fixed mini banks overlap standalone practice.
+
 ## Persistence
 
 `bandpilot.attempts.v1` stores up to 200 practice attempts in localStorage. Loading validates each record and its optional score, breakdown, and mistake details; malformed rows are skipped without discarding valid history, and legacy records without newer optional fields remain readable. A failed or malformed storage read does not get overwritten by a subsequent attempt save. Learning profile data is separately stored under `bandpilot.learning-profile.v1`; schema version 2 migrates the former six labels to the corrected A1–C2 labels and renames lesson completion IDs without dropping unknown IDs. In-progress quiz state is stored in sessionStorage. This is browser/device-local data, not cloud sync.
+
+Additional browser data
+
+- `bandpilot.study.v1` stores review states, recent lesson, daily goal, latest placement mistakes and up to 500 lesson events. Invalid records block persistent writes. Daily totals combine completed lesson events and practice attempts by local date.
+- `bandpilot.mini.v1` contains the current mini run's completed sections. Starting another mini replaces that report. Standalone attempts remain in history.
+- `bandpilot.response.*`, `bandpilot.speaking.notes` and `bandpilot.writing.task1` / `task2` store text. MediaRecorder uses transient object URLs. The app stops capture on exit. Only a user download preserves a recording.
+- `bandpilot.theme` selects a local light or dark theme. The root applies it before hydration. The initial SSR learning state is deterministic and browser storage is read on mount.
 
 ## Web and desktop builds
 

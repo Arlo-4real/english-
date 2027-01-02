@@ -1,82 +1,95 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
-
+import { useEffect, useState } from "react";
+import { Menu, X, Moon, Sun, ArrowUpRight } from "lucide-react";
 const NAV = [
-  { to: "/dashboard", label: "Кабинет" },
-  { to: "/practice", label: "Практика" },
-  { to: "/learn", label: "English Learning" },
-  { to: "/progress", label: "Прогресс" },
-  { to: "/resources", label: "Ресурсы" },
+  ["/learn", "Обучение"],
+  ["/practice", "IELTS и SAT"],
+  ["/dashboard", "Кабинет"],
+  ["/progress", "Прогресс"],
+  ["/resources", "Ресурсы"],
 ] as const;
-
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    setDark(document.documentElement.classList.contains("dark"));
+  }, []);
+  function theme() {
+    document.documentElement.classList.toggle("dark", !dark);
+    setDark(!dark);
+    try {
+      localStorage.setItem("bandpilot.theme", dark ? "light" : "dark");
+    } catch {
+      /* in-memory theme */
+    }
+  }
   return (
-    <header className="site-header sticky top-3 z-40">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link to="/" className="flex items-baseline gap-2" onClick={() => setOpen(false)}>
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
-            B
-          </span>
-          <span className="font-display text-xl font-semibold text-primary">BandPilot</span>
-          <span className="hidden text-xs text-muted-foreground sm:inline">IELTS Practice Lab</span>
-        </Link>
-        <nav aria-label="Основная навигация" className="hidden items-center gap-1 md:flex">
-          {NAV.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              className="btn btn-ghost text-sm"
-              activeProps={{ className: "bg-white/80 shadow-sm" }}
-            >
-              {n.label}
-            </Link>
-          ))}
-          <Link to="/practice/reading" className="btn btn-primary ml-2 text-sm">
-            Начать пробный тест
+    <>
+      <a className="sr-only focus:not-sr-only" href="#main">
+        К содержимому
+      </a>
+      <header
+        className="site-header"
+        data-ready={ready}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
+      >
+        <div className="spread">
+          <Link to="/" className="brand" onClick={() => setOpen(false)}>
+            <img src="/mark.svg" alt="" width="38" height="38" />
+            BandPilot
           </Link>
-        </nav>
-        <button
-          className="btn btn-ghost md:hidden"
-          aria-label={open ? "Закрыть меню" : "Открыть меню"}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
-      </div>
-      {open && (
-        <nav
-          aria-label="Мобильная навигация"
-          className="border-t border-white/60 px-4 pb-4 pt-2 md:hidden"
-        >
-          {NAV.map((n) => (
+          <nav className="hidden lg:flex" aria-label="Основная навигация">
+            {NAV.map(([to, name]) => (
+              <Link key={to} to={to} className="navlink">
+                {name}
+              </Link>
+            ))}
+          </nav>
+          <div className="row">
+            <button
+              className="circle"
+              onClick={theme}
+              aria-label={dark ? "Светлая тема" : "Тёмная тема"}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
             <Link
-              key={n.to}
-              to={n.to}
+              to="/learn"
+              className="btn btn-primary hidden sm:inline-flex"
               onClick={() => setOpen(false)}
-              className="block rounded-md px-2 py-3 font-medium hover:bg-secondary"
             >
-              {n.label}
+              К урокам <ArrowUpRight />
             </Link>
-          ))}
-          <Link
-            to="/practice/reading"
-            onClick={() => setOpen(false)}
-            className="btn btn-primary mt-2 w-full"
-          >
-            Начать пробный тест
-          </Link>
-        </nav>
-      )}
-    </header>
+            <button
+              className="circle lg:hidden"
+              aria-expanded={open}
+              aria-label={open ? "Закрыть меню" : "Открыть меню"}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+        {open && (
+          <nav aria-label="Мобильная навигация" className="mt-2 grid lg:hidden">
+            {NAV.map(([to, name]) => (
+              <Link key={to} className="navlink" to={to} onClick={() => setOpen(false)}>
+                {name}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+    </>
   );
 }
-
 export function SiteFooter() {
   return (
-    <footer className="site-footer mt-24 border-t">
+    <footer className="site-footer mt-12 border-t">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-sm text-muted-foreground md:grid-cols-[2fr_1fr]">
         <div>
           <p className="font-display text-base text-foreground">BandPilot — IELTS Practice Lab</p>
@@ -111,7 +124,7 @@ export function PageIntro({
   return (
     <div className="mb-8">
       <p className="eyebrow">{eyebrow}</p>
-      <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{title}</h1>
+      <h1 className="mt-2 font-semibold">{title}</h1>
       {children && <div className="mt-3 max-w-2xl text-muted-foreground">{children}</div>}
     </div>
   );

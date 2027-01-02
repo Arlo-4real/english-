@@ -13,6 +13,11 @@ export default defineConfig({
   // for this self-hosted Netlify deployment.
   nitro: false,
   vite: {
+    // Prebundle schema validation before opening a lazy lesson route.
+    optimizeDeps: { include: ["zod"] },
+    cacheDir: process.env["BANDPILOT_E2E"]
+      ? "node_modules/.vite-bandpilot-e2e"
+      : "node_modules/.vite",
     plugins: [netlify()],
   },
   tanstackStart: {

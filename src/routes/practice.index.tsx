@@ -1,3 +1,15 @@
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Headphones,
+  Mic,
+  PenLine,
+  Calculator,
+  Text,
+  Timer,
+} from "lucide-react";
+import { Mock } from "@/components/practice/Mock";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro } from "@/components/site/SiteChrome";
 
@@ -10,58 +22,68 @@ export const Route = createFileRoute("/practice/")({
       { property: "og:description", content: "Разделы Reading, Listening, Writing, Speaking." },
     ],
   }),
-  component: () => (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <PageIntro eyebrow="Practice hub" title="Разделы практики" />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Link to="/practice/reading" className="card-surface block p-6 hover:border-teal">
-          <h2 className="text-xl font-semibold">Reading</h2>
-          <p className="mt-2 text-muted-foreground">
-            10 вопросов · режимы 15 / 10 минут или без лимита
-          </p>
-        </Link>
-        <Link to="/practice/listening" className="card-surface block p-6 hover:border-teal">
-          <h2 className="text-xl font-semibold">Listening</h2>
-          <p className="mt-2 text-muted-foreground">
-            5 вопросов · оригинальная аудиозапись, повтор и транскрипт после отправки
-          </p>
-        </Link>
-        <Link to="/practice/writing" className="card-surface block p-6 hover:border-teal">
-          <h2 className="text-xl font-semibold">Writing</h2>
-          <p className="mt-2 text-muted-foreground">
-            Task 1 и Task 2 · таймер, черновик и чек-лист
-          </p>
-        </Link>
-        <Link to="/practice/speaking" className="card-surface block p-6 hover:border-teal">
-          <h2 className="text-xl font-semibold">Speaking</h2>
-          <p className="mt-2 text-muted-foreground">
-            Части 1–3 · prep/response таймеры · self-review без оценки приложения
-          </p>
-        </Link>
-      </div>
-      <section aria-labelledby="sat-practice-title" className="mt-12">
-        <p className="eyebrow">SAT practice</p>
-        <h2 id="sat-practice-title" className="mt-2 mb-6 text-3xl font-semibold">
-          Подготовка к SAT
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Link
-            to="/practice/sat-reading-writing"
-            className="card-surface block p-6 hover:border-teal"
-          >
-            <h2 className="text-xl font-semibold">SAT Reading and Writing</h2>
-            <p className="mt-2 text-muted-foreground">
-              Короткий модуль · чтение, лексика и грамматика
-            </p>
-          </Link>
-          <Link to="/practice/sat-math" className="card-surface block p-6 hover:border-teal">
-            <h2 className="text-xl font-semibold">SAT Math</h2>
-            <p className="mt-2 text-muted-foreground">
-              Короткий модуль · алгебра, функции и проценты
-            </p>
-          </Link>
-        </div>
-      </section>
-    </div>
-  ),
+  component: Practice,
 });
+const sections = [
+  ["/practice/reading", "Reading", "10 вопросов · городские парки", BookOpen],
+  ["/practice/listening", "Listening", "5 вопросов · аудиозапись и текст", Headphones],
+  ["/practice/writing", "Writing", "Таблица и эссе · Task 1 и 2", PenLine],
+  ["/practice/speaking", "Speaking", "Part 1–3 · запись и самооценка", Mic],
+  [
+    "/practice/sat-reading-writing",
+    "SAT Reading and Writing",
+    "30 вопросов · язык и анализ текста",
+    Text,
+  ],
+  ["/practice/sat-math", "SAT Math", "30 заданий · выбор и числовой ответ", Calculator],
+] as const;
+function Practice() {
+  const [mock, setMock] = useState(false);
+  if (mock)
+    return (
+      <div className="wrap">
+        <Mock exit={() => setMock(false)} />
+      </div>
+    );
+  return (
+    <div className="wrap">
+      <PageIntro eyebrow="IELTS Academic · SAT" title="Практика экзаменов">
+        Начните с пары вопросов с подсказками или пройдите раздел с таймером и разбором в конце.
+      </PageIntro>
+      <section className="glass-panel pad spread mb-8">
+        <div className="space-y-2">
+          <p className="eyebrow">Мини-экзамен · четыре навыка</p>
+          <h2>IELTS Mini</h2>
+          <p>15 вопросов, абзац и устный ответ. Используются материалы секций IELTS.</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setMock(true)}>
+          <Timer />
+          Открыть мини-экзамен
+        </button>
+      </section>
+      {["IELTS · По разделам", "SAT · По сложности"].map((name, i) => (
+        <section key={name} id={i ? "sat" : "ielts"} className="mt-8">
+          <h2 className="mb-5">{name}</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {sections.slice(i ? 4 : 0, i ? 6 : 4).map(([to, title, desc, Icon], k) => (
+              <Link
+                key={to}
+                to={to}
+                className="glass-panel pad flex items-center gap-4 hover:border-teal"
+              >
+                <span className={"glyph shrink-0 hue" + k}>
+                  <Icon />
+                </span>
+                <div className="flex-1">
+                  <h3>{title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+                </div>
+                <ArrowUpRight className="shrink-0" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

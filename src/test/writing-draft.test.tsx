@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { WritingPage } from "@/routes/practice.writing";
+import { WritingPage } from "@/components/practice/WritingPage";
 
 const TASK_1_KEY = "bandpilot.writing.task1";
 const TASK_2_KEY = "bandpilot.writing.task2";
@@ -35,6 +35,15 @@ describe("Writing draft persistence", () => {
     expect(localStorage.getItem(TASK_2_KEY)).toBe("Saved essay text");
   });
 
+  it("does not overwrite a newer draft from another tab on a task switch", async () => {
+    localStorage.setItem(TASK_2_KEY, "First");
+    render(<WritingPage />);
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("First"));
+    fireEvent.click(screen.getByRole("button", { name: /Task 1/ }));
+    localStorage.setItem(TASK_2_KEY, "Newer");
+    fireEvent.click(screen.getByRole("button", { name: /Task 2/ }));
+    expect(localStorage.getItem(TASK_2_KEY)).toBe("Newer");
+  });
   it("retains text after a refresh", async () => {
     const first = render(<WritingPage />);
     const draft = screen.getByRole("textbox", { name: "Ваш ответ" });

@@ -6,4 +6,15 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+.netlify
+.tanstack
+.wrangler
+.npm-cache
+desktop/src-tauri/target
+desktop/src-tauri/gen
+test-results
+playwright-report
+# External editor metadata and reference art
+.lovable/project.json
+capy-reference/pet.json
 
